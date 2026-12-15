@@ -40,4 +40,14 @@ describe('LocalRepository', () => {
     await repo.resetAll()
     expect(await repo.getProfile()).toBeNull()
   })
+
+  it('logs activity for meaningful changes and starts with empty progress', async () => {
+    await repo.createProfile({ nickname: 'Valid', characterId: 'nova' })
+    await repo.updateProfile({ characterId: 'kai' })
+    await repo.updateProfile({ characterId: 'kai' }) // no-op: no new event
+    await repo.updateProfile({ nickname: 'Renamed' })
+    const acts = await repo.listActivity()
+    expect(acts.map((a) => a.kind)).toEqual(['rename', 'character', 'joined'])
+    expect(await repo.getProgress()).toEqual({ missions: {}, bossesDefeated: {} })
+  })
 })

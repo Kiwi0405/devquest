@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import { NAV_ITEMS } from '@/app/nav'
@@ -12,7 +12,6 @@ import { usePlayer } from '@/features/player/PlayerContext'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { InDevelopmentPage } from '@/pages/InDevelopmentPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-import { SettingsPage } from '@/pages/SettingsPage'
 
 function Gate({ need, children }: { need: 'profile' | 'no-profile'; children: ReactNode }) {
   const { status, profile, error, reload } = usePlayer()
@@ -42,16 +41,37 @@ function Gate({ need, children }: { need: 'profile' | 'no-profile'; children: Re
   return <>{children}</>
 }
 
-const builtRoutes = new Set(['/', '/settings'])
+// Route-level code splitting: heavier screens load on first visit.
+const SettingsPage = lazy(() => import('@/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const WorldMapPage = lazy(() => import('@/pages/WorldMapPage').then((m) => ({ default: m.WorldMapPage })))
+const WorldDetailPage = lazy(() => import('@/pages/WorldDetailPage').then((m) => ({ default: m.WorldDetailPage })))
+// Dev-only art gallery; the import is dropped from production builds.
+const GalleryPage = import.meta.env.DEV ? lazy(() => import('@/dev/GalleryPage').then((m) => ({ default: m.GalleryPage }))) : () => null
+const ProfilePage = lazy(() => import('@/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+
+function PageLoader() {
+  return (
+    <div role="status" className="grid min-h-[40vh] place-items-center text-sm text-dim">
+      <span className="flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Loading…</span>
+    </div>
+  )
+}
+const page = (el: ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>
+
+const builtRoutes = new Set(['/', '/settings', '/map', '/profile'])
 
 const router = createBrowserRouter([
+  ...(import.meta.env.DEV ? [{ path: '/__gallery', element: page(<GalleryPage />) }] : []),
   { path: '/onboarding', element: <Gate need="no-profile"><OnboardingPage /></Gate> },
   {
     path: '/',
     element: <Gate need="profile"><AppShell /></Gate>,
     children: [
       { index: true, element: <DashboardPage /> },
-      { path: 'settings', element: <SettingsPage /> },
+      { path: 'settings', element: page(<SettingsPage />) },
+      { path: 'map', element: page(<WorldMapPage />) },
+      { path: 'map/:worldId', element: page(<WorldDetailPage />) },
+      { path: 'profile', element: page(<ProfilePage />) },
       ...NAV_ITEMS.filter((n) => !builtRoutes.has(n.to)).map((n) => ({ path: n.to.slice(1), element: <InDevelopmentPage item={n} /> })),
       { path: '*', element: <NotFoundPage /> },
     ],

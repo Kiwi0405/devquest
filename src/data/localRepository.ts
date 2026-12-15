@@ -1,7 +1,7 @@
 import { isCharacterId } from '@/features/characters/characters'
 import { validateNickname } from '@/lib/validation'
 import { RepositoryError, type Repository } from './repository'
-import type { NewProfileInput, PlayerNotification, PlayerProfile, PlayerSettings, ProfilePatch } from './types'
+import type { ActivityEvent, ActivityKind, NewProfileInput, PlayerProgress, PlayerNotification, PlayerProfile, PlayerSettings, ProfilePatch } from './types'
 
 const KEY = 'devquest:v1'
 
@@ -10,10 +10,15 @@ interface Store {
   profile: PlayerProfile | null
   notifications: PlayerNotification[]
   settings: PlayerSettings
+  progress: PlayerProgress
+  activity: ActivityEvent[]
 }
 
+const MAX_ACTIVITY = 200
+
 const DEFAULT_SETTINGS: PlayerSettings = { reduceMotion: false, ambientEffects: true }
-const empty = (): Store => ({ version: 1, profile: null, notifications: [], settings: { ...DEFAULT_SETTINGS } })
+const emptyProgress = (): PlayerProgress => ({ missions: {}, bossesDefeated: {} })
+const empty = (): Store => ({ version: 1, profile: null, notifications: [], settings: { ...DEFAULT_SETTINGS }, progress: emptyProgress(), activity: [] })
 
 function uuid(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
@@ -37,10 +42,20 @@ export class LocalRepository implements Repository {
         profile: parsed.profile ?? null,
         notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
         settings: { ...DEFAULT_SETTINGS, ...parsed.settings },
+        progress: {
+          missions: parsed.progress?.missions && typeof parsed.progress.missions === 'object' ? parsed.progress.missions : {},
+          bossesDefeated: parsed.progress?.bossesDefeated && typeof parsed.progress.bossesDefeated === 'object' ? parsed.progress.bossesDefeated : {},
+        },
+        activity: Array.isArray(parsed.activity) ? parsed.activity : [],
       }
     } catch {
       return empty() // corrupt data: start fresh rather than crash the app
     }
+  }
+
+  private log(store: Store, kind: ActivityKind, label: string) {
+    store.activity.unshift({ id: uuid(), kind, label, createdAt: new Date().toISOString() })
+    store.activity.length = Math.min(store.activity.length, MAX_ACTIVITY)
   }
 
   private write(store: Store) {
@@ -68,6 +83,7 @@ export class LocalRepository implements Repository {
       title: `Welcome to DevQuest, ${nick.value}`,
       body: 'Your journey starts in Foundation Forest. Complete missions to earn XP and unlock new worlds.',
     })
+    this.log(store, 'joined', `Joined DevQuest as ${nick.value}`)
     this.write(store)
     return store.profile
   }
@@ -79,10 +95,12 @@ export class LocalRepository implements Repository {
     if (patch.nickname !== undefined) {
       const nick = validateNickname(patch.nickname)
       if (!nick.ok) throw new RepositoryError(nick.error)
+      if (nick.value !== next.nickname) this.log(store, 'rename', `Renamed to ${nick.value}`)
       next.nickname = nick.value
     }
     if (patch.characterId !== undefined) {
       if (!isCharacterId(patch.characterId)) throw new RepositoryError('Unknown character.')
+      if (patch.characterId !== next.characterId) this.log(store, 'character', `Switched character to ${patch.characterId[0].toUpperCase()}${patch.characterId.slice(1)}`)
       next.characterId = patch.characterId
     }
     next.updatedAt = new Date().toISOString()
@@ -99,6 +117,14 @@ export class LocalRepository implements Repository {
     const store = this.read()
     store.notifications = store.notifications.map((n) => ({ ...n, read: true }))
     this.write(store)
+  }
+
+  async getProgress() {
+    return this.read().progress
+  }
+
+  async listActivity(limit = 20) {
+    return this.read().activity.slice(0, limit)
   }
 
   async getSettings() {

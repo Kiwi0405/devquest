@@ -21,7 +21,7 @@ export function MobileNav() {
   }, [moreOpen])
 
   const itemClass = (active: boolean) =>
-    cn('flex flex-1 flex-col items-center gap-1 py-2 text-[10.5px] font-medium', active ? 'text-neon-cyan' : 'text-dim')
+    cn('flex flex-1 flex-col items-center gap-1 py-2 text-[10.5px] font-medium', active ? 'text-[#d9c6ff]' : 'text-dim')
 
   return (
     <>
@@ -74,7 +74,7 @@ export function MobileNav() {
               <NavLink to={to} end={to === '/'} className={({ isActive }) => itemClass(isActive)}>
                 {({ isActive }) => (
                   <>
-                    <Icon size={22} className={isActive ? 'drop-shadow-[0_0_6px_#00e5ff]' : ''} />
+                    <Icon size={22} className={isActive ? 'drop-shadow-[0_0_8px_#985eff]' : ''} />
                     {label}
                   </>
                 )}

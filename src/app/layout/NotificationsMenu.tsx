@@ -26,11 +26,11 @@ export function NotificationsMenu() {
         aria-expanded={open}
         aria-haspopup="true"
         aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
-        className="relative grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface/60 text-dim hover:border-line-strong hover:text-ink"
+        className="relative grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface/60 text-dim hover:border-line-strong hover:text-ink"
       >
         <Bell size={18} />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-neon-red px-1 font-mono text-[10px] font-bold text-white shadow-[0_0_10px_#ff4b64]">
+          <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-neon-purple px-1 font-mono text-[10px] font-bold text-white shadow-[0_0_10px_#985eff]">
             {unread}
           </span>
         )}

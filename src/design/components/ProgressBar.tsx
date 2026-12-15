@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn'
 interface Props {
   value: number // 0..1
   label: string
-  tone?: 'cyan' | 'purple' | 'green' | 'orange'
+  tone?: 'cyan' | 'purple' | 'green' | 'orange' | 'pink'
   size?: 'xs' | 'sm' | 'md'
   className?: string
 }
@@ -13,6 +13,7 @@ const tones = {
   purple: 'from-neon-blue to-neon-purple shadow-[0_0_12px_rgb(152_94_255/0.6)]',
   green: 'from-[#5bd94a] to-neon-green shadow-[0_0_12px_rgb(163_255_102/0.5)]',
   orange: 'from-neon-red to-neon-orange shadow-[0_0_12px_rgb(255_170_72/0.5)]',
+  pink: 'from-neon-purple to-neon-pink shadow-[0_0_12px_rgb(255_79_216/0.5)]',
 }
 const heights = { xs: 'h-1', sm: 'h-1.5', md: 'h-2.5' }
 

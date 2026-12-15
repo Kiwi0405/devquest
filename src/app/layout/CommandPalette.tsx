@@ -1,7 +1,9 @@
 import { CornerDownLeft, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Globe2 } from 'lucide-react'
 import { NAV_ITEMS } from '@/app/nav'
+import { WORLDS } from '@/curriculum/worlds'
 import { Dialog } from '@/design/components/Dialog'
 import { cn } from '@/lib/cn'
 
@@ -26,8 +28,13 @@ function PaletteBody({ onClose }: { onClose(): void }) {
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
+    const worldEntries = WORLDS.map((w) => ({
+      to: `/map/${w.id}`, label: w.name, icon: Globe2,
+      description: `World ${w.order} · ${w.chapters.map((c) => c.topics.join(', ')).join(', ')}`,
+    }))
+    const all = [...NAV_ITEMS, ...worldEntries]
     if (!q) return NAV_ITEMS
-    return NAV_ITEMS.filter((n) => `${n.label} ${n.description}`.toLowerCase().includes(q))
+    return all.filter((n) => `${n.label} ${n.description}`.toLowerCase().includes(q))
   }, [query])
 
   useEffect(() => {
@@ -53,7 +60,7 @@ function PaletteBody({ onClose }: { onClose(): void }) {
             if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(i - 1, 0)) }
             if (e.key === 'Enter' && results[active]) go(results[active].to)
           }}
-          placeholder="Jump to a page…"
+          placeholder="Search pages, worlds and topics…"
           className="h-12 w-full bg-transparent text-ink placeholder:text-faint focus:outline-none"
           role="combobox"
           aria-expanded="true"

@@ -1,7 +1,7 @@
 # DevQuest: project progress
 
-**Current phase:** Phase 1 (Design Foundation): ✅ complete and verified, 2026-12-15
-**Next phase:** Phase 2 (Dashboard & World Map)
+**Current phase:** Phase 2 (Dashboard & World Map): ✅ complete and verified, 2026-12-15
+**Next phase:** Phase 3 (Curriculum & Game Engine)
 
 ## Phase 0: Project audit (2026-12-15)
 **Findings**
@@ -49,9 +49,57 @@
 - Main bundle is 160 KB gzip; add route-level code splitting when heavier screens land.
 - The git repo exists locally only. Nothing has been pushed (no GitHub remote configured yet).
 
-## Exact next steps (Phase 2)
-1. Define world metadata (`src/curriculum/worlds.ts`): six worlds with id, name, environment, palette, topics, boss, unlock rule.
-2. Build the World Map: a hand-composed SVG territory map with glowing paths, locked/unlocked states, player marker
-   (avatar), boss nodes and per-world progress, pan/zoom on touch. Not cards.
-3. Developer Profile page: avatar, nickname, rank, level, XP, coins, stats (real values from the save).
-4. Dashboard: Continue Learning card + current world from real progress state.
+## Design revision from the owner's inspiration board ✅ (2026-12-15)
+The owner supplied five references (neon portrait, forest boss, purple gaming dashboard, ring-framed developer
+avatar, dark IDE). The gap analysis found the portraits too flat, the dashboard too sparse and cyan-led, and no world art.
+Changes:
+- Purple became the lead accent (primary buttons, active nav pill with glow, rank tags); `neon-pink` was added for rim light;
+  `.panel-title`, `.tag-slant` and `.title-hero` type treatments; code syntax tokens for Phase 4.
+- Portraits were rebuilt: magenta/cyan rim lighting, skyline and holographic code-panel backdrop, three outfit types
+  (collar/hoodie/tactical), face shading, eyeshadow, highlight strands, and a neon `ring` medallion variant.
+  An optional `portraitUrl` allows illustrated art later (see docs/ART_DIRECTION.md).
+- The sidebar (big emblem, purple pill nav, level/XP card) and HUD ("Welcome back" + rank tag, ring avatar with
+  online dot) were restyled to match the dashboard reference.
+
+## Phase 2: Dashboard & World Map ✅
+**Built**
+- `curriculum/`: types and a six-world roadmap (44 chapters, 6 bosses). Foundation Forest has 19 authored mission
+  outlines (story, objectives, kind, difficulty, XP); other worlds list chapters and topics, with missions to be written in Phase 3+.
+- `game/progress.ts`: unlocks by boss defeat only (demonstrated skill), world stats (missions 90% + boss 10%), current
+  world, next step, strict in-order mission states, boss availability. `game/achievements.ts`: a ten-badge catalogue.
+- Data: `PlayerProgress` (read-only from the UI) and an activity log (joined, character change, rename) in the repository.
+- `WorldScene`: six original illustrated environments (the Forest guardian is inspired by the boss reference).
+- **World Map** (`/map`): a 1600×1000 SVG canvas with organic islands clipped from each world's art, a glowing snake road,
+  chapter checkpoints, boss lairs, fog and locks on locked worlds, name plates with %, and a "you are here" avatar marker.
+  Drag to pan, wheel or pinch to zoom, plus buttons; every territory is a keyboard button; the side panel shows the
+  selected world. Phones open zoomed on the current world.
+- **World detail** (`/map/:id`): hero banner, progress ring, chapters with topics, mission cards (ready/locked/cleared),
+  a mission briefing dialog (story + objectives; Start is disabled until Phase 3), and a boss card.
+- **Dashboard** rebuilt on the reference layout: current-world hero, world progress ring, "Your worlds" list with
+  thumbnails, recent activity cards, player profile card, achievements row. All values come from the save.
+- **Developer Profile** (`/profile`): portrait banner, rank/level/XP, six stats (solo vs AI-assisted missions tracked),
+  character dossier, worlds grid, achievements, learning-history timeline.
+- Search (Ctrl+K) now indexes worlds and their topics. Route-level code splitting for the Map, Detail, Profile and Settings pages.
+
+**Verified (2026-12-15)**
+- `npm test`: 21/21 (adds curriculum integrity, unlock-by-boss-only, stats, mission order, activity log).
+- `npm run typecheck`, `npm run build`: clean. Dev gallery is excluded from the production build (checked).
+- Playwright, desktop 1440×900 + iPhone 13: onboarding → dashboard; map territory select by click and keyboard;
+  zoom buttons, drag pan, wheel zoom; enter the Forest from the map; open a mission briefing (Start disabled);
+  `/map/city` shows the locked preview; `/map/nowhere` shows 404; profile renders; Ctrl+K "flexbox" finds Foundation Forest;
+  mobile dashboard and map (zoomed on the current world). No console errors.
+
+**Known limitations**
+- Missions are outlines only; nothing can be completed until the Phase 3 engine, so XP, coins and progress are always 0.
+- Achievements are all shown locked (catalogue only). Skills/projects show 0 with the phase that delivers them.
+- The main JS chunk is ~175 KB gzip (React, router and Motion). Consider replacing Motion with CSS for simple transitions.
+- Not pushed: still no GitHub remote.
+
+## Exact next steps (Phase 3: Curriculum & Game Engine)
+1. Mission content model: steps (concept → example → exercise → quiz → challenge) with typed check definitions.
+2. Write full lesson content for Foundation Forest chapter 1–2 first; a mission player route `/missions/:id`.
+3. Game engine (`game/engine.ts`): pure `applyMissionResult(state, result)` → XP/coin ledger entries, achievements,
+   streak update, unlocks; repository `recordMissionResult` (local now, server-verified in Phase 7).
+4. Quiz engine (port the CodeMaster ideas: unseen first, retry wrong answers).
+5. Skill tree (skills granted only by passed practical checks), daily quests, reward animations and toasts.
+6. Missions page (`/missions`), Achievements page, Skill Tree page.

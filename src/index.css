@@ -17,6 +17,17 @@
   --color-neon-green: #a3ff66;
   --color-neon-orange: #ffaa48;
   --color-neon-red: #ff4b64;
+  /* Extension from the UI inspiration board: magenta rim-light / glow only, never body text. */
+  --color-neon-pink: #ff4fd8;
+
+  /* Code Arena syntax theme (Phase 4 Monaco), from the IDE inspiration: navy base, magenta + cyan tokens. */
+  --color-code-bg: #0a0e1f;
+  --color-code-keyword: #ff4fd8;
+  --color-code-string: #a3ff66;
+  --color-code-function: #00e5ff;
+  --color-code-type: #b48dff;
+  --color-code-number: #ffaa48;
+  --color-code-comment: #5c6a94;
 
   --color-ink: #e8edff;       /* primary text, 15:1 on void */
   --color-dim: #a3aed0;       /* secondary text, 8:1 on void */
@@ -29,12 +40,14 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
   --shadow-glow-cyan: 0 0 0 1px rgb(0 229 255 / 0.35), 0 0 24px -4px rgb(0 229 255 / 0.45);
-  --shadow-glow-purple: 0 0 0 1px rgb(152 94 255 / 0.4), 0 0 24px -4px rgb(152 94 255 / 0.5);
+  --shadow-glow-purple: 0 0 0 1px rgb(152 94 255 / 0.55), 0 0 28px -4px rgb(152 94 255 / 0.6);
+  --shadow-glow-pink: 0 0 0 1px rgb(255 79 216 / 0.45), 0 0 28px -6px rgb(255 79 216 / 0.55);
   --shadow-panel: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.8);
 
   --animate-float: float 6s ease-in-out infinite;
   --animate-scan: scan 3.5s linear infinite;
   @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+  @keyframes dash { to { stroke-dashoffset: -44 } }
   @keyframes scan { from { transform: translateY(-100%) } to { transform: translateY(100%) } }
 }
 
@@ -44,9 +57,9 @@
     @apply bg-void text-ink font-sans antialiased;
     min-height: 100dvh;
     background-image:
-      radial-gradient(1200px 600px at 15% -10%, rgb(71 123 255 / 0.12), transparent 60%),
-      radial-gradient(900px 500px at 100% 0%, rgb(152 94 255 / 0.1), transparent 60%),
-      radial-gradient(800px 600px at 50% 120%, rgb(0 229 255 / 0.06), transparent 60%);
+      radial-gradient(1200px 700px at 10% -10%, rgb(152 94 255 / 0.16), transparent 60%),
+      radial-gradient(900px 600px at 100% 0%, rgb(255 79 216 / 0.07), transparent 60%),
+      radial-gradient(800px 600px at 50% 120%, rgb(71 123 255 / 0.1), transparent 60%);
     background-attachment: fixed;
   }
   h1, h2, h3, h4 { @apply font-display tracking-tight; }
@@ -65,6 +78,12 @@
   /* Cut-corner frame used for game-like callouts. */
   .hud-cut { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
   .eyebrow { @apply font-mono text-[11px] uppercase tracking-[0.2em] text-neon-cyan; }
+  /* Uppercase panel headings, as in the dashboard reference. */
+  .panel-title { @apply font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-ink; }
+  /* Slanted tag (rank badge, "NOW PLAYING"). */
+  .tag-slant { @apply inline-flex items-center px-3 py-0.5 font-display text-xs font-semibold; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+  /* Headline treatment for world / hero titles. */
+  .title-hero { @apply font-display font-bold uppercase italic leading-[0.9] tracking-tight; }
   .grid-bg {
     background-image: linear-gradient(rgb(150 170 255 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(150 170 255 / 0.05) 1px, transparent 1px);
     background-size: 32px 32px;

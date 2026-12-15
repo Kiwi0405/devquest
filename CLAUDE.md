@@ -20,12 +20,15 @@ earn XP/coins/achievements, and get help from DEVQUEST COPILOT. It begins as a p
 src/
   app/            router (App.tsx), nav config (nav.ts), layout/ (AppShell, Sidebar, TopHud, MobileNav, CommandPalette, NotificationsMenu)
   design/         reusable UI primitives (Button, Panel, Chip, ProgressBar, Dialog, Logo, Starfield)
-  features/       vertical slices: characters/, onboarding/, player/ (PlayerContext), later: map/, missions/, arena/, copilot/, cyber/
-  game/           pure game-engine logic (levels, ranks; later XP rules, unlocks, achievements). No React, no I/O. Must be unit-tested.
-  curriculum/     (Phase 3) worlds → chapters → missions as typed data + seed generator for SQL
+  features/       vertical slices: characters/, onboarding/, player/ (PlayerContext), worlds/ (WorldScene, WorldMap, mapLayout),
+                  missions/, achievements/, activity/; later: arena/, copilot/, cyber/
+  game/           pure game-engine logic: levels/ranks, progress (unlocks, world stats, mission order), achievements
+                  catalogue. No React, no I/O. Must be unit-tested.
+  curriculum/     worlds → chapters → missions as typed data (worlds.ts). Phase 7 adds a SQL seed generator from it.
   data/           Repository interface + implementations. UI never touches storage directly.
   lib/            small helpers (cn, validation, time)
-  pages/          route-level screens that are not a feature slice
+  pages/          route-level screens (heavier ones are lazy-loaded in app/App.tsx)
+  dev/            dev-only tools (art gallery), never shipped
 ```
 - **Persistence boundary:** all reads/writes go through `data/repository.ts`. `LocalRepository` (device storage) exists for
   pre-account use and as the offline cache. `SupabaseRepository` (Phase 7) becomes the source of truth.
@@ -44,8 +47,9 @@ Tokens live in `src/index.css` under `@theme`. Never hardcode hex values in comp
 |---|---|---|
 | `void` / `night` / `deep` | #080A12 / #0C1020 / #10172B | backgrounds |
 | `surface` / `raised` | #151D31 / #1B2540 | cards, elevated panels |
-| `neon-cyan` | #00E5FF | primary action, focus, active nav |
-| `neon-purple` | #985EFF | rank, rare, AI |
+| `neon-purple` | #985EFF | **lead accent**: primary buttons, active nav, rank tags, AI |
+| `neon-cyan` | #00E5FF | progress, focus ring, data, links in HUD |
+| `neon-pink` | #FF4FD8 | rim light and glows only (from the inspiration board), never body text |
 | `neon-blue` | #477BFF | secondary accent |
 | `neon-green` | #A3FF66 | success, completed |
 | `neon-orange` | #FFAA48 | coins, streaks, warnings |
@@ -53,10 +57,14 @@ Tokens live in `src/index.css` under `@theme`. Never hardcode hex values in comp
 | `ink` / `dim` / `faint` | text: primary / secondary / decorative-only |
 
 Fonts: Space Grotesk (`font-display`, headings), Inter (`font-sans`, body), JetBrains Mono (`font-mono`, code, HUD labels). Self-hosted via @fontsource for offline/PWA.
-Surfaces: `.panel` (glass), `.panel-raised`, `.hud-cut` (cut-corner frame), `.eyebrow` (mono label), `.grid-bg`.
+Surfaces: `.panel` (glass), `.panel-raised`, `.hud-cut` (cut-corner frame), `.eyebrow` (mono label), `.grid-bg`,
+`.panel-title` (uppercase panel heading), `.tag-slant` (slanted badge), `.title-hero` (italic uppercase hero title).
+Code Arena syntax tokens: `--color-code-*`. **Art direction and the owner's inspiration board: `docs/ART_DIRECTION.md`. Read it before any visual work.**
 Rules: controlled glow (focus/active/rewards only), AA contrast minimum (use `dim` not `faint` for real information),
 respect `prefers-reduced-motion` + in-app "Reduce motion", mobile-specific patterns (bottom nav, bottom sheets), never just shrink desktop.
-Characters: original layered-SVG portraits in `features/characters/CharacterAvatar.tsx`; `tier` 0–4 adds cosmetic evolution.
+Characters: original layered-SVG portraits in `features/characters/CharacterAvatar.tsx` (variants portrait/head/ring;
+`tier` 0–4 adds cosmetic evolution; optional `portraitUrl` swaps in illustrated art). World art: `features/worlds/WorldScene.tsx`.
+Dev-only gallery of all art at `/__gallery`.
 
 ## Conventions
 - TypeScript strict. Path alias `@/` → `src/`. Functional components, named exports.

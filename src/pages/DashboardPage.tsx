@@ -1,82 +1,173 @@
-import { ArrowRight, Coins, Flame, Map, Star, Trophy } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ArrowRight, Coins, Flame, Lock, Map as MapIcon, Play, Star, Trophy } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { ButtonLink } from '@/design/components/Button'
-import { Chip } from '@/design/components/Chip'
-import { Panel, SectionTitle } from '@/design/components/Panel'
+import { Panel } from '@/design/components/Panel'
+import { PanelHeader } from '@/design/components/PanelHeader'
 import { ProgressBar } from '@/design/components/ProgressBar'
+import { ProgressRing } from '@/design/components/ProgressRing'
+import { WORLDS } from '@/curriculum/worlds'
+import { AchievementBadge } from '@/features/achievements/AchievementBadge'
+import { ACTIVITY_META } from '@/features/activity/ActivityIcon'
 import { CharacterAvatar } from '@/features/characters/CharacterAvatar'
 import { getCharacter } from '@/features/characters/characters'
-import { useProfile } from '@/features/player/PlayerContext'
-import { levelProgress, nextRank, rankForLevel } from '@/game/levels'
+import { usePlayer, useProfile } from '@/features/player/PlayerContext'
+import { WorldScene } from '@/features/worlds/WorldScene'
+import { ACHIEVEMENTS } from '@/game/achievements'
+import { levelProgress, rankForLevel } from '@/game/levels'
+import { currentWorld, isWorldUnlocked, nextStep, worldStats } from '@/game/progress'
+import { timeAgo } from '@/lib/time'
 
-/**
- * Phase 1 Command Center: identity, level and real stats from the save.
- * Quests, missions and recommendations are added in Phases 2-3 when the
- * curriculum and game engine exist; nothing here is placeholder data.
- */
+/** Command Center. Every number here comes from the player's save; nothing is placeholder data. */
 export function DashboardPage() {
   const profile = useProfile()
+  const { progress, activity } = usePlayer()
   const character = getCharacter(profile.characterId)
   const lp = levelProgress(profile.xp)
   const rank = rankForLevel(lp.level)
-  const upcoming = nextRank(lp.level)
+  const world = currentWorld(WORLDS, progress)
+  const stats = worldStats(world, progress)
+  const step = nextStep(world, progress)
+  const [titleTop, ...titleRest] = world.name.split(' ')
+  const unlockedAchievements = new Set<string>() // evaluated by the game engine from Phase 3
 
   return (
-    <div className="space-y-6">
-      <Panel raised className="hud-cut relative overflow-hidden p-0">
-        <div className="grid-bg absolute inset-0 opacity-60" aria-hidden />
-        <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full blur-3xl" style={{ background: character.accent, opacity: 0.16 }} aria-hidden />
-        <div className="relative grid items-center gap-6 p-5 sm:p-8 md:grid-cols-[200px_1fr]">
-          <CharacterAvatar character={character} tier={rank.tier} className="mx-auto aspect-[5/6] w-40 rounded-2xl ring-1 ring-line-strong md:w-full" />
-          <div>
-            <p className="eyebrow">Command Center</p>
-            <h1 className="mt-1 text-3xl font-bold sm:text-4xl">Welcome, {profile.nickname}</h1>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Chip tone="cyan">Level {lp.level}</Chip>
-              <Chip tone="purple">{rank.title}</Chip>
-              <Chip>{character.name} · {character.title}</Chip>
+    <div className="grid gap-5 xl:grid-cols-12">
+      {/* Hero: current world */}
+      <Panel className="relative overflow-hidden p-0 xl:col-span-8">
+        <WorldScene world={world.id} className="absolute inset-0 h-full w-full" />
+        <div className="absolute inset-0 bg-gradient-to-r from-void via-void/80 to-void/10" aria-hidden />
+        <div className="absolute inset-0 bg-gradient-to-t from-void/90 via-transparent to-transparent md:hidden" aria-hidden />
+        <div className="relative grid gap-5 p-5 sm:p-7 md:grid-cols-[1fr_230px] md:items-center">
+          <div className="max-w-md">
+            <span className="tag-slant bg-neon-purple/30 text-[#e2d4ff]">Current world · {String(world.order).padStart(2, '0')}</span>
+            <h1 className="title-hero mt-4 text-4xl sm:text-6xl">
+              <span className="block text-ink">{titleTop}</span>
+              <span className="block bg-gradient-to-r from-[#b48dff] to-neon-pink bg-clip-text pr-2 text-transparent">{titleRest.join(' ')}</span>
+            </h1>
+            <p className="mt-3 font-medium text-ink">{world.environment}</p>
+            <p className="mt-2 text-sm leading-relaxed text-dim">{world.tagline} {world.story.split('. ')[0]}.</p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <ButtonLink to={`/map/${world.id}`} icon={<Play size={16} fill="currentColor" />}>Enter world</ButtonLink>
+              <ButtonLink to="/map" variant="secondary" icon={<MapIcon size={16} />}>World map</ButtonLink>
             </div>
-            <div className="mt-6 max-w-xl">
-              <div className="mb-2 flex justify-between font-mono text-xs text-dim">
-                <span>Level {lp.level}</span>
-                <span>{lp.isMax ? 'Max level' : `${lp.xpIntoLevel} / ${lp.xpForNextLevel} XP to level ${lp.level + 1}`}</span>
-              </div>
-              <ProgressBar value={lp.ratio} size="md" label={`Progress to level ${lp.level + 1}`} />
-              {upcoming && <p className="mt-2 text-xs text-faint">Next rank: <span className="text-dim">{upcoming.title}</span> at level {upcoming.minLevel}</p>}
-            </div>
+          </div>
+
+          <div className="panel-raised p-5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-dim">World progress</p>
+            {step ? (
+              <>
+                <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-[#c3a2ff]">Chapter {world.chapters.indexOf(step.chapter) + 1}</p>
+                <p className="font-display text-base font-semibold uppercase">{step.chapter.title}</p>
+              </>
+            ) : (
+              <p className="mt-2 font-display text-base font-semibold uppercase text-neon-red">Boss: {world.boss.name}</p>
+            )}
+            <div className="my-4 flex justify-center"><ProgressRing value={stats.ratio} label={`${world.name} progress`} /></div>
+            <dl className="space-y-2.5 text-sm">
+              <div className="flex justify-between gap-2"><dt className="text-dim">Missions</dt><dd className="font-mono">{stats.missionsDone} / {stats.missionsTotal}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-dim">Chapters</dt><dd className="font-mono">{stats.chaptersDone} / {stats.chaptersTotal}</dd></div>
+            </dl>
+            {step?.mission && <p className="mt-3 border-t border-line pt-3 text-xs text-dim">Next: <span className="text-ink">{step.mission.title}</span></p>}
           </div>
         </div>
       </Panel>
 
-      <section aria-label="Your stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={<Star size={18} className="text-neon-cyan" />} label="Total XP" value={profile.xp.toLocaleString()} />
-        <Stat icon={<Coins size={18} className="text-neon-orange" />} label="Coins" value={profile.coins.toLocaleString()} />
-        <Stat icon={<Flame size={18} className="text-neon-orange" />} label="Day streak" value={String(profile.streak.current)} sub={`Best ${profile.streak.best}`} />
-        <Stat icon={<Trophy size={18} className="text-neon-purple" />} label="Rank" value={rank.title.split(' ')[0]} sub={`Tier ${rank.tier + 1} of 5`} />
-      </section>
+      {/* Worlds list */}
+      <Panel className="p-5 xl:col-span-4">
+        <PanelHeader title="Your worlds" to="/map" linkLabel="Open map" />
+        <ul className="space-y-2.5">
+          {WORLDS.map((w) => {
+            const unlocked = isWorldUnlocked(WORLDS, w.id, progress)
+            const s = worldStats(w, progress)
+            return (
+              <li key={w.id}>
+                <Link to={`/map/${w.id}`} className="group flex items-center gap-3 rounded-xl border border-line bg-void/30 p-2 hover:border-neon-purple/50">
+                  <WorldScene world={w.id} locked={!unlocked} className="h-14 w-20 shrink-0 rounded-lg" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-sm font-semibold uppercase text-ink">{w.name}</p>
+                    {unlocked ? (
+                      <>
+                        <p className="text-[11px] text-dim">Progress {Math.round(s.ratio * 100)}%</p>
+                        <ProgressBar value={s.ratio} size="xs" tone={w.order % 2 ? 'purple' : 'cyan'} label={`${w.name} progress`} className="mt-1.5" />
+                      </>
+                    ) : (
+                      <p className="flex items-center gap-1 text-[11px] text-dim"><Lock size={11} /> Defeat {WORLDS[w.order - 2].boss.name}</p>
+                    )}
+                  </div>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </Panel>
 
-      <Panel className="p-5 sm:p-6">
-        <SectionTitle eyebrow="Your journey" title="First destination: Foundation Forest" />
-        <div className="flex flex-col gap-5 md:flex-row md:items-center">
-          <p className="flex-1 text-dim">
-            HTML, CSS, layout and accessibility, taught through missions you solve in real code. The world map and its missions open
-            in the next build phases. Your progress will be saved as soon as they do.
-          </p>
-          <ButtonLink to="/map" variant="secondary" icon={<Map size={16} />}>
-            View the World Map <ArrowRight size={16} />
-          </ButtonLink>
+      {/* Recent activity */}
+      <Panel className="p-5 xl:col-span-7">
+        <PanelHeader title="Recent activity" to="/profile" linkLabel="History" />
+        {activity.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-line-strong p-6 text-center text-sm text-dim">Your missions, boss fights and rewards will appear here.</p>
+        ) : (
+          <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {activity.slice(0, 4).map((a) => {
+              const meta = ACTIVITY_META[a.kind]
+              return (
+                <li key={a.id} className="flex flex-col items-center rounded-xl border border-line bg-void/30 p-4 text-center">
+                  <span className="grid h-12 w-12 place-items-center rounded-full border" style={{ borderColor: meta.color, color: meta.color, boxShadow: `0 0 16px -4px ${meta.color}` }}>
+                    <meta.icon size={22} />
+                  </span>
+                  <p className="mt-3 font-display text-xs font-semibold uppercase tracking-wide">{meta.title}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-dim">{a.label}</p>
+                  <p className="mt-2 font-mono text-[10px] text-faint">{timeAgo(a.createdAt)}</p>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Panel>
+
+      {/* Player profile */}
+      <Panel className="p-5 xl:col-span-5">
+        <PanelHeader title="Player profile" to="/profile" />
+        <div className="flex items-center gap-4">
+          <CharacterAvatar character={character} tier={rank.tier} variant="ring" className="h-24 w-24 shrink-0" />
+          <div className="min-w-0">
+            <p className="truncate font-display text-2xl font-bold">{profile.nickname}</p>
+            <p className="text-sm text-[#c3a2ff]">{rank.title}</p>
+            <p className="text-xs text-dim">{character.name} · {character.title}</p>
+          </div>
         </div>
+        <dl className="mt-5 grid grid-cols-4 divide-x divide-line rounded-xl border border-line bg-void/30 py-3 text-center">
+          <Stat icon={<Star size={14} className="text-neon-cyan" />} label="Level" value={lp.level} />
+          <Stat icon={<Trophy size={14} className="text-neon-purple" />} label="XP" value={profile.xp.toLocaleString()} />
+          <Stat icon={<Coins size={14} className="text-neon-orange" />} label="Coins" value={profile.coins.toLocaleString()} />
+          <Stat icon={<Flame size={14} className="text-neon-orange" />} label="Streak" value={profile.streak.current} />
+        </dl>
+        <Link to={`/map/${world.id}`} className="mt-4 flex items-center gap-3 rounded-xl border border-line bg-void/30 p-2 pr-3 hover:border-neon-purple/50">
+          <WorldScene world={world.id} className="h-10 w-14 rounded-md" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-mono text-[10px] uppercase tracking-wider text-dim">Exploring</span>
+            <span className="block truncate font-display text-sm font-semibold uppercase">{world.name}</span>
+          </span>
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-neon-purple text-white shadow-glow-purple"><ArrowRight size={16} /></span>
+        </Link>
+      </Panel>
+
+      {/* Achievements */}
+      <Panel className="p-5 xl:col-span-12">
+        <PanelHeader title="Achievements" to="/achievements" extra={<span className="font-mono text-xs text-dim">{unlockedAchievements.size} / {ACHIEVEMENTS.length} unlocked</span>} />
+        <ul className="grid grid-cols-3 gap-4 sm:grid-cols-5 lg:grid-cols-10">
+          {ACHIEVEMENTS.map((a) => <li key={a.id}><AchievementBadge achievement={a} unlocked={unlockedAchievements.has(a.id)} /></li>)}
+        </ul>
       </Panel>
     </div>
   )
 }
 
-function Stat({ icon, label, value, sub }: { icon: ReactNode; label: string; value: string; sub?: string }) {
+function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string | number }) {
   return (
-    <Panel className="p-4">
-      <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-dim">{icon}{label}</div>
-      <p className="mt-2 font-display text-2xl font-bold text-ink">{value}</p>
-      {sub && <p className="text-xs text-faint">{sub}</p>}
-    </Panel>
+    <div className="px-1">
+      <dt className="flex items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-dim">{icon}{label}</dt>
+      <dd className="mt-1 font-display text-lg font-bold">{value}</dd>
+    </div>
   )
 }

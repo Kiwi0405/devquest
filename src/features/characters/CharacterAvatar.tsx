@@ -1,138 +1,344 @@
-import { useId } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
-import type { Accessory, Character, HairStyle } from './characters'
+import type { Accessory, Character, HairStyle, Outfit } from './characters'
 
 /**
- * Original vector portrait for a DevQuest character, built from layered SVG.
- * `tier` (0-4, from the player's rank) adds cosmetic evolution: emblem, glowing
- * trim, particles and a halo. Pure SVG keeps it crisp, themeable and offline.
+ * Original vector portrait of a DevQuest character, lit like a neon street at night:
+ * magenta key light from the left, cyan rim light from the right, holographic code panels
+ * and a city skyline behind. `tier` (0-4, from rank) adds cosmetic evolution.
+ *
+ * If the character has an illustrated `portraitUrl` that loads, it is shown instead.
  */
 interface Props {
   character: Character
   tier?: number
   className?: string
-  /** Square crop showing just the head, for the HUD and small chips. */
-  variant?: 'portrait' | 'head'
+  /** portrait = 5:6 bust · head = square face crop (HUD chips) · ring = circular neon medallion */
+  variant?: 'portrait' | 'head' | 'ring'
+  /** scene = skyline + holograms, plain = gradient only, none = transparent (to place over other art) */
+  backdrop?: 'scene' | 'plain' | 'none'
   title?: string
 }
 
+const PINK = '#ff4fd8'
+const CYAN = '#00e5ff'
 const FACE = 'M64,105 C64,75 80,64 100,64 C120,64 136,75 136,105 C136,130 124,152 100,156 C76,152 64,130 64,105 Z'
+const TORSO = 'M22,240 C24,206 48,184 84,176 L100,190 L116,176 C152,184 176,206 178,240 Z'
+const VIEWBOX = { portrait: '0 0 200 240', head: '50 42 100 100', ring: '18 40 164 164' }
 
-export function CharacterAvatar({ character, tier = 0, className, variant = 'portrait', title }: Props) {
+export function CharacterAvatar({ character, tier = 0, className, variant = 'portrait', backdrop = 'scene', title }: Props) {
+  const [imgFailed, setImgFailed] = useState(false)
+  const label = title ?? `${character.name}, ${character.title}`
+
+  if (character.portraitUrl && !imgFailed) {
+    return (
+      <img
+        src={character.portraitUrl}
+        alt={label}
+        onError={() => setImgFailed(true)}
+        className={cn('block object-cover', variant === 'ring' && 'rounded-full', className)}
+        style={{ objectPosition: variant === 'portrait' ? 'center' : 'center 25%' }}
+      />
+    )
+  }
+  return <VectorPortrait character={character} tier={tier} className={className} variant={variant} backdrop={backdrop} label={label} />
+}
+
+function VectorPortrait({ character, tier, className, variant, backdrop, label }: Required<Omit<Props, 'title' | 'className'>> & { className?: string; label: string }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const { look, accent } = character
   const id = (n: string) => `${n}-${uid}`
-  const viewBox = variant === 'head' ? '50 42 100 100' : '0 0 200 240'
+  const url = (n: string) => `url(#${id(n)})`
+  const { look, accent } = character
+  const glow = url('glow')
 
   return (
-    <svg
-      viewBox={viewBox}
-      className={cn('block', className)}
-      role="img"
-      aria-label={title ?? `${character.name}, ${character.title}`}
-    >
+    <svg viewBox={VIEWBOX[variant]} className={cn('block', className)} role="img" aria-label={label}>
       <defs>
-        <radialGradient id={id('bg')} cx="50%" cy="38%" r="70%">
-          <stop offset="0%" stopColor={accent} stopOpacity="0.35" />
-          <stop offset="55%" stopColor="#10172b" stopOpacity="1" />
-          <stop offset="100%" stopColor="#080a12" stopOpacity="1" />
-        </radialGradient>
-        <linearGradient id={id('hair')} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={look.hair} />
-          <stop offset="70%" stopColor={look.hair} />
-          <stop offset="100%" stopColor={look.hairTip ?? look.hair} />
+        <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1a0f3a" />
+          <stop offset="60%" stopColor="#0d1230" />
+          <stop offset="100%" stopColor="#080a12" />
         </linearGradient>
+        <radialGradient id={id('halo')} cx="50%" cy="42%" r="55%">
+          <stop offset="0%" stopColor={accent} stopOpacity="0.45" />
+          <stop offset="100%" stopColor={accent} stopOpacity="0" />
+        </radialGradient>
         <linearGradient id={id('face')} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={look.skin} />
           <stop offset="100%" stopColor={look.skinShade} />
         </linearGradient>
         <linearGradient id={id('jacket')} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={look.jacket} />
-          <stop offset="100%" stopColor="#080a12" />
+          <stop offset="100%" stopColor="#06080f" />
+        </linearGradient>
+        <linearGradient id={id('hair')} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor={look.hair} />
+          <stop offset="65%" stopColor={look.hair} />
+          <stop offset="100%" stopColor={look.hairTip ?? look.hair} />
+        </linearGradient>
+        {/* Two-colour rim light laid over skin, hair and clothes. */}
+        <linearGradient id={id('rim')} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor={PINK} stopOpacity="0.75" />
+          <stop offset="22%" stopColor={PINK} stopOpacity="0" />
+          <stop offset="78%" stopColor={CYAN} stopOpacity="0" />
+          <stop offset="100%" stopColor={CYAN} stopOpacity="0.6" />
+        </linearGradient>
+        <linearGradient id={id('ring')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={PINK} />
+          <stop offset="50%" stopColor="#985eff" />
+          <stop offset="100%" stopColor={CYAN} />
         </linearGradient>
         <filter id={id('glow')} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2.2" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
+          <feGaussianBlur stdDeviation="2" result="b" />
+          <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
         </filter>
-        <pattern id={id('grid')} width="16" height="16" patternUnits="userSpaceOnUse">
-          <path d="M16 0H0V16" fill="none" stroke={accent} strokeOpacity="0.08" strokeWidth="0.6" />
-        </pattern>
+        <filter id={id('soft')}><feGaussianBlur stdDeviation="5" /></filter>
+        <clipPath id={id('faceClip')}><path d={FACE} /></clipPath>
+        <clipPath id={id('torsoClip')}><path d={TORSO} /></clipPath>
+        <clipPath id={id('ringClip')}><circle cx="100" cy="122" r="78" /></clipPath>
       </defs>
 
-      {/* Backdrop */}
-      <rect x="0" y="0" width="200" height="240" fill={`url(#${id('bg')})`} />
-      <rect x="0" y="0" width="200" height="240" fill={`url(#${id('grid')})`} />
-      {tier >= 4 && (
-        <circle cx="100" cy="104" r="74" fill="none" stroke={accent} strokeOpacity="0.5" strokeWidth="1.2" strokeDasharray="2 6" filter={`url(#${id('glow')})`} />
-      )}
-      {tier >= 2 && <circle cx="100" cy="104" r="64" fill="none" stroke={accent} strokeOpacity="0.22" strokeWidth="0.8" />}
+      <g clipPath={variant === 'ring' ? url('ringClip') : undefined}>
+        {backdrop !== 'none' && <Backdrop scene={backdrop === 'scene'} sky={url('sky')} halo={url('halo')} accent={accent} soft={url('soft')} />}
+        {tier >= 4 && <circle cx="100" cy="104" r="76" fill="none" stroke={accent} strokeOpacity="0.55" strokeWidth="1.2" strokeDasharray="2 6" filter={glow} />}
+        {tier >= 2 && <circle cx="100" cy="104" r="66" fill="none" stroke={accent} strokeOpacity="0.25" strokeWidth="0.8" />}
 
-      <HairBack style={look.hairStyle} fill={`url(#${id('hair')})`} hood={look.jacket} accent={accent} />
+        <Layer><HairBack style={look.hairStyle} fill={url('hair')} hood={look.jacket} accent={accent} /></Layer>
+        <HairBack style={look.hairStyle} fill={url('rim')} hood={url('rim')} accent="transparent" />
 
-      {/* Torso */}
-      <path d="M26,240 C28,206 50,184 84,176 L100,190 L116,176 C150,184 172,206 174,240 Z" fill={`url(#${id('jacket')})`} />
-      <path d="M84,176 L100,204 L116,176 L110,172 L100,186 L90,172 Z" fill="#0b0f1c" />
-      <path
-        d="M84,176 L100,204 L116,176"
-        fill="none"
-        stroke={look.jacketTrim}
-        strokeWidth={tier >= 2 ? 2 : 1.4}
-        strokeOpacity={tier >= 2 ? 1 : 0.8}
-        filter={tier >= 2 ? `url(#${id('glow')})` : undefined}
-      />
-      <path d="M46,214 C56,200 68,192 80,188" fill="none" stroke={look.jacketTrim} strokeOpacity="0.55" strokeWidth="1.2" />
-      <path d="M154,214 C144,200 132,192 120,188" fill="none" stroke={look.jacketTrim} strokeOpacity="0.55" strokeWidth="1.2" />
-      {tier >= 1 && (
-        <g transform="translate(138 212)" filter={`url(#${id('glow')})`}>
-          <path d="M0,-7 L6,-3.5 L6,3.5 L0,7 L-6,3.5 L-6,-3.5 Z" fill="#0b0f1c" stroke={accent} strokeWidth="1.2" />
-          <circle r="2" fill={accent} />
+        {/* Torso and outfit */}
+        <path d={TORSO} fill={url('jacket')} />
+        <g clipPath={url('torsoClip')}>
+          <OutfitLayer outfit={look.outfit} trim={look.jacketTrim} jacket={look.jacket} tier={tier ?? 0} glow={glow} />
+          <rect x="0" y="170" width="200" height="70" fill={url('rim')} opacity="0.7" />
         </g>
-      )}
+        {tier >= 1 && (
+          <g transform="translate(142 214)" filter={glow}>
+            <path d="M0,-7 L6,-3.5 L6,3.5 L0,7 L-6,3.5 L-6,-3.5 Z" fill="#0b0f1c" stroke={accent} strokeWidth="1.2" />
+            <circle r="2" fill={accent} />
+          </g>
+        )}
 
-      {/* Neck */}
-      <path d="M88,146 L88,174 Q100,182 112,174 L112,146 Z" fill={look.skinShade} />
-      <path d="M88,160 Q100,168 112,160 L112,150 L88,150 Z" fill="#000" opacity="0.15" />
+        {/* Neck */}
+        <path d="M88,146 L88,176 Q100,184 112,176 L112,146 Z" fill={look.skinShade} />
+        <path d="M88,156 Q100,166 112,156 L112,148 L88,148 Z" fill="#000" opacity="0.22" />
+        <path d="M88,146 L88,176 Q100,184 112,176 L112,146 Z" fill={url('rim')} opacity="0.8" />
 
-      {/* Ears + head */}
-      <ellipse cx="63.5" cy="114" rx="4.5" ry="8.5" fill={look.skinShade} />
-      <ellipse cx="136.5" cy="114" rx="4.5" ry="8.5" fill={look.skinShade} />
-      <path d={FACE} fill={`url(#${id('face')})`} />
-      <path d="M100,156 C120,152 136,130 136,105 C134,128 120,146 100,150 Z" fill="#000" opacity="0.1" />
+        {/* Ears + head */}
+        <ellipse cx="63.5" cy="114" rx="4.5" ry="8.5" fill={look.skinShade} />
+        <ellipse cx="136.5" cy="114" rx="4.5" ry="8.5" fill={look.skinShade} />
+        <path d={FACE} fill={url('face')} />
+        <g clipPath={url('faceClip')}>
+          {/* Cheekbone and jaw shading for structure */}
+          <path d="M64,118 C70,136 82,150 100,156 C84,146 74,132 70,116 Z" fill="#000" opacity="0.16" />
+          <path d="M136,118 C130,136 118,150 100,156 C116,146 126,132 130,116 Z" fill="#000" opacity="0.2" />
+          <ellipse cx="80" cy="124" rx="8" ry="4" fill="#fff" opacity="0.07" />
+          <ellipse cx="120" cy="124" rx="8" ry="4" fill="#fff" opacity="0.05" />
+          <rect x="60" y="60" width="80" height="100" fill={url('rim')} />
+        </g>
 
-      {/* Face */}
-      <g>
-        <path d="M78,103 Q86,98 94,102" fill="none" stroke="#1a1018" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
-        <path d="M106,102 Q114,98 122,103" fill="none" stroke="#1a1018" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
-        <path d="M78,113 Q86,107 94,113 Q86,117 78,113 Z" fill="#eef3ff" />
-        <path d="M106,113 Q114,107 122,113 Q114,117 106,113 Z" fill="#eef3ff" />
-        <circle cx="86" cy="112.5" r="3.3" fill={look.eyes} />
-        <circle cx="114" cy="112.5" r="3.3" fill={look.eyes} />
-        <circle cx="86" cy="112.5" r="1.5" fill="#05070d" />
-        <circle cx="114" cy="112.5" r="1.5" fill="#05070d" />
-        <circle cx="87.2" cy="111.4" r="0.8" fill="#fff" />
-        <circle cx="115.2" cy="111.4" r="0.8" fill="#fff" />
-        <path d="M78,113 Q86,107 94,113" fill="none" stroke="#120a10" strokeWidth="1.3" />
-        <path d="M106,113 Q114,107 122,113" fill="none" stroke="#120a10" strokeWidth="1.3" />
-        <path d="M100,117 Q97,127 101.5,129" fill="none" stroke={look.skinShade} strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M92,139 Q100,143 108,139" fill="none" stroke="#5a2e2a" strokeWidth="2" strokeLinecap="round" />
+        <Face eyes={look.eyes} shade={look.skinShade} accent={accent} />
+
+        <Layer><HairFront style={look.hairStyle} fill={url('hair')} solid={look.hair} hood={look.jacket} accent={accent} /></Layer>
+        <g opacity="0.85"><HairFront style={look.hairStyle} fill={url('rim')} solid="transparent" hood="transparent" accent="transparent" rimOnly /></g>
+        <HairStrands style={look.hairStyle} accent={accent} />
+
+        <AccessoryLayer kind={look.accessory} accent={accent} glow={glow} />
+
+        {(tier ?? 0) >= 3 && (
+          <g fill={accent} filter={glow}>
+            <circle cx="34" cy="64" r="1.6" opacity="0.8" />
+            <circle cx="170" cy="48" r="1.2" opacity="0.7" />
+            <circle cx="160" cy="150" r="1.4" opacity="0.6" />
+            <circle cx="40" cy="160" r="1" opacity="0.6" />
+          </g>
+        )}
       </g>
 
-      <HairFront style={look.hairStyle} fill={`url(#${id('hair')})`} solid={look.hair} hood={look.jacket} accent={accent} />
-      <AccessoryLayer kind={look.accessory} accent={accent} glow={`url(#${id('glow')})`} />
-
-      {tier >= 3 && (
-        <g fill={accent} filter={`url(#${id('glow')})`}>
-          <circle cx="34" cy="64" r="1.6" opacity="0.8" />
-          <circle cx="170" cy="48" r="1.2" opacity="0.7" />
-          <circle cx="160" cy="150" r="1.4" opacity="0.6" />
-          <circle cx="40" cy="160" r="1" opacity="0.6" />
-          <circle cx="24" cy="110" r="1.2" opacity="0.5" />
+      {variant === 'ring' && (
+        <g filter={glow}>
+          <circle cx="100" cy="122" r="78" fill="none" stroke={url('ring')} strokeWidth="3" />
+          <circle cx="100" cy="122" r="74" fill="none" stroke={url('ring')} strokeOpacity="0.35" strokeWidth="1" />
         </g>
       )}
     </svg>
+  )
+}
+
+function Layer({ children }: { children: ReactNode }) {
+  return <>{children}</>
+}
+
+/** Seeded so every render of a character draws the same city. */
+function rand(seed: number) {
+  let x = seed
+  return () => {
+    x = (x * 1664525 + 1013904223) % 4294967296
+    return x / 4294967296
+  }
+}
+
+function Backdrop({ scene, sky, halo, accent, soft }: { scene: boolean; sky: string; halo: string; accent: string; soft: string }) {
+  const r = rand(7)
+  const buildings = scene
+    ? Array.from({ length: 14 }, (_, i) => ({ x: i * 15 - 4, w: 12 + r() * 8, h: 40 + r() * 70 }))
+    : []
+  return (
+    <g>
+      <rect x="0" y="0" width="200" height="240" fill={sky} />
+      {scene && (
+        <>
+          {/* Neon light bars, blurred like out-of-focus signage */}
+          <rect x="8" y="10" width="6" height="150" rx="3" fill={PINK} opacity="0.55" filter={soft} />
+          <rect x="22" y="30" width="3" height="110" rx="1.5" fill={PINK} opacity="0.35" filter={soft} />
+          <rect x="184" y="20" width="6" height="140" rx="3" fill={CYAN} opacity="0.45" filter={soft} />
+          {/* Skyline */}
+          <g opacity="0.9">
+            {buildings.map((b, i) => (
+              <g key={i}>
+                <rect x={b.x} y={200 - b.h} width={b.w} height={b.h + 40} fill="#0a0d1e" />
+                {Array.from({ length: Math.floor(b.h / 9) }, (_, j) =>
+                  r() > 0.55 ? <rect key={j} x={b.x + 2 + (j % 2) * 5} y={204 - b.h + j * 8} width="2.4" height="1.6" fill={r() > 0.5 ? PINK : CYAN} opacity={0.35 + r() * 0.4} /> : null,
+                )}
+              </g>
+            ))}
+          </g>
+          {/* Holographic code panels */}
+          <Holo x={10} y={56} w={44} h={34} color={PINK} lines={5} />
+          <Holo x={150} y={40} w={42} h={30} color={CYAN} lines={4} chart />
+          <Holo x={154} y={84} w={36} h={22} color={PINK} lines={3} />
+        </>
+      )}
+      <rect x="0" y="0" width="200" height="240" fill={halo} />
+      <path d="M0 0H200" stroke={accent} strokeOpacity="0" />
+    </g>
+  )
+}
+
+function Holo({ x, y, w, h, color, lines, chart }: { x: number; y: number; w: number; h: number; color: string; lines: number; chart?: boolean }) {
+  return (
+    <g opacity="0.7">
+      <rect x={x} y={y} width={w} height={h} rx="2" fill={color} fillOpacity="0.08" stroke={color} strokeOpacity="0.7" strokeWidth="0.7" />
+      {chart ? (
+        <path d={`M${x + 3},${y + h - 4} L${x + w * 0.25},${y + h * 0.55} L${x + w * 0.45},${y + h * 0.7} L${x + w * 0.7},${y + h * 0.3} L${x + w - 3},${y + h * 0.45}`} fill="none" stroke={color} strokeWidth="0.9" />
+      ) : (
+        Array.from({ length: lines }, (_, i) => (
+          <rect key={i} x={x + 3 + (i % 3) * 3} y={y + 4 + i * ((h - 6) / lines)} width={w * (0.35 + ((i * 37) % 50) / 100)} height="1.3" fill={color} opacity="0.75" />
+        ))
+      )}
+    </g>
+  )
+}
+
+function Face({ eyes, shade, accent }: { eyes: string; shade: string; accent: string }) {
+  return (
+    <g>
+      {/* Brows */}
+      <path d="M77,103 Q86,97 95,101.5 L95,103 Q86,100 77,104.5 Z" fill="#160d18" />
+      <path d="M105,101.5 Q114,97 123,103 L123,104.5 Q114,100 105,103 Z" fill="#160d18" />
+      {/* Eyeshadow in the character's accent */}
+      <path d="M77,112 Q86,103 95,112 Q86,108 77,112 Z" fill={accent} opacity="0.35" />
+      <path d="M105,112 Q114,103 123,112 Q114,108 105,112 Z" fill={accent} opacity="0.35" />
+      {/* Eyes */}
+      <path d="M78,113 Q86,107 94,113 Q86,117.5 78,113 Z" fill="#eef3ff" />
+      <path d="M106,113 Q114,107 122,113 Q114,117.5 106,113 Z" fill="#eef3ff" />
+      <circle cx="86" cy="112.6" r="3.5" fill={eyes} />
+      <circle cx="114" cy="112.6" r="3.5" fill={eyes} />
+      <circle cx="86" cy="112.6" r="1.6" fill="#05070d" />
+      <circle cx="114" cy="112.6" r="1.6" fill="#05070d" />
+      <circle cx="87.3" cy="111.3" r="0.9" fill="#fff" />
+      <circle cx="115.3" cy="111.3" r="0.9" fill="#fff" />
+      <path d="M77,113.4 Q86,106 95,113" fill="none" stroke="#0e070c" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M105,113 Q114,106 123,113.4" fill="none" stroke="#0e070c" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M80,115.5 Q86,118 92,115.5" fill="none" stroke="#000" strokeOpacity="0.25" strokeWidth="0.8" />
+      <path d="M108,115.5 Q114,118 120,115.5" fill="none" stroke="#000" strokeOpacity="0.25" strokeWidth="0.8" />
+      {/* Nose */}
+      <path d="M100.5,116 Q97,126 98,128.5 Q101,130.5 104,128.5" fill="none" stroke={shade} strokeWidth="1.8" strokeLinecap="round" />
+      <ellipse cx="101" cy="126" rx="1.4" ry="0.9" fill="#fff" opacity="0.18" />
+      {/* Lips */}
+      <path d="M91,139 Q96,136 100,137.5 Q104,136 109,139 Q100,141 91,139 Z" fill="#7a3446" />
+      <path d="M91,139 Q100,146 109,139 Q100,142 91,139 Z" fill="#9a4459" />
+      <ellipse cx="101" cy="141.5" rx="3" ry="0.8" fill="#fff" opacity="0.18" />
+    </g>
+  )
+}
+
+function OutfitLayer({ outfit, trim, jacket, tier, glow }: { outfit: Outfit; trim: string; jacket: string; tier: number; glow: string }) {
+  const lit = tier >= 2
+  const common = (
+    <>
+      {/* Circuit traces on the chest */}
+      <g fill="none" stroke={trim} strokeWidth="0.9" opacity={lit ? 0.95 : 0.6} filter={lit ? glow : undefined}>
+        <path d="M58,232 L58,216 L66,208 L74,208" />
+        <path d="M142,232 L142,218 L134,210" />
+        <circle cx="74" cy="208" r="1.4" fill={trim} />
+        <circle cx="134" cy="210" r="1.4" fill={trim} />
+      </g>
+      {/* Shoulder patches */}
+      <g opacity="0.85">
+        <rect x="32" y="218" width="16" height="7" rx="1.5" fill="#0b0f1c" stroke={trim} strokeWidth="0.8" />
+        <path d="M35,220.5 H45 M35,223 H42" stroke={trim} strokeWidth="0.8" />
+      </g>
+    </>
+  )
+  switch (outfit) {
+    case 'collar':
+      return (
+        <g>
+          {/* Tall flared collar */}
+          <path d="M84,176 L62,168 L56,196 L92,206 Z" fill={jacket} stroke={trim} strokeOpacity="0.8" strokeWidth="1.2" />
+          <path d="M116,176 L138,168 L144,196 L108,206 Z" fill={jacket} stroke={trim} strokeOpacity="0.8" strokeWidth="1.2" />
+          <path d="M84,176 L100,206 L116,176 L110,172 L100,188 L90,172 Z" fill="#05070d" />
+          <path d="M92,206 L100,222 L108,206" fill="none" stroke={trim} strokeWidth={lit ? 1.8 : 1.2} filter={lit ? glow : undefined} />
+          {common}
+        </g>
+      )
+    case 'hoodie':
+      return (
+        <g>
+          <path d="M70,182 C78,196 122,196 130,182 C126,174 74,174 70,182 Z" fill={jacket} stroke="#000" strokeOpacity="0.4" />
+          <path d="M100,192 L100,240" stroke="#05070d" strokeWidth="3" />
+          <path d="M100,196 L100,240" stroke={trim} strokeWidth="0.9" strokeDasharray="2 2" opacity="0.8" />
+          <path d="M92,192 L90,214 M108,192 L110,214" stroke={trim} strokeWidth="1.3" strokeLinecap="round" />
+          <circle cx="90" cy="215" r="1.8" fill={trim} />
+          <circle cx="110" cy="215" r="1.8" fill={trim} />
+          <path d="M60,200 C66,192 74,186 82,184 M140,200 C134,192 126,186 118,184" fill="none" stroke={trim} strokeWidth={lit ? 1.6 : 1} opacity="0.8" filter={lit ? glow : undefined} />
+          {common}
+        </g>
+      )
+    case 'tactical':
+      return (
+        <g>
+          <path d="M84,176 L100,200 L116,176" fill="#05070d" />
+          <path d="M84,176 L100,200 L116,176" fill="none" stroke={trim} strokeWidth={lit ? 1.8 : 1.2} filter={lit ? glow : undefined} />
+          {/* Chest plate */}
+          <path d="M70,204 L100,214 L130,204 L126,232 L74,232 Z" fill="#0b0f1c" stroke={trim} strokeOpacity="0.6" strokeWidth="1" />
+          <rect x="92" y="218" width="16" height="4" rx="1" fill={trim} opacity="0.85" filter={glow} />
+          <path d="M40,206 L60,190 M160,206 L140,190" stroke={trim} strokeWidth="1.4" opacity="0.7" />
+          {common}
+        </g>
+      )
+  }
+}
+
+function HairStrands({ style, accent }: { style: HairStyle; accent: string }) {
+  // A few glossy highlight strands, coloured by the character accent.
+  const paths: Partial<Record<HairStyle, string[]>> = {
+    'long-wavy': ['M80,66 C70,90 66,130 58,170', 'M122,64 C132,92 138,140 150,180'],
+    undercut: ['M82,70 C100,60 124,62 136,76'],
+    spiky: ['M86,60 L90,74', 'M110,52 L108,70'],
+    bob: ['M76,64 C64,90 60,120 62,140', 'M124,64 C136,90 140,120 138,140'],
+    ponytail: ['M130,80 C150,110 154,160 150,200'],
+    braid: ['M80,68 C92,62 110,62 122,70'],
+    mohawk: ['M100,32 C96,50 96,70 98,84'],
+    'curly-puffs': ['M56,60 C60,52 70,48 78,52'],
+  }
+  const list = paths[style]
+  if (!list) return null
+  return (
+    <g fill="none" stroke={accent} strokeWidth="1.1" strokeOpacity="0.55" strokeLinecap="round">
+      {list.map((d) => <path key={d} d={d} />)}
+    </g>
   )
 }
 
@@ -163,34 +369,33 @@ function HairBack({ style, fill, hood, accent }: { style: HairStyle; fill: strin
   }
 }
 
-function HairFront({ style, fill, solid, hood, accent }: { style: HairStyle; fill: string; solid: string; hood: string; accent: string }) {
+function HairFront({ style, fill, solid, hood, accent, rimOnly }: { style: HairStyle; fill: string; solid: string; hood: string; accent: string; rimOnly?: boolean }) {
+  const f = rimOnly ? fill : solid
   switch (style) {
     case 'long-wavy':
       return <path d="M62,106 C60,74 78,56 100,56 C124,56 142,74 138,106 C132,88 120,80 106,78 C98,92 82,100 62,106 Z" fill={fill} />
     case 'undercut':
       return (
         <g>
-          <path d="M64,100 C63,80 72,68 82,64 L80,92 Z" fill={solid} opacity="0.45" />
-          <path d="M136,100 C137,80 130,68 120,64 L122,92 Z" fill={solid} opacity="0.45" />
+          <path d="M64,100 C63,80 72,68 82,64 L80,92 Z" fill={f} opacity="0.45" />
+          <path d="M136,100 C137,80 130,68 120,64 L122,92 Z" fill={f} opacity="0.45" />
           <path d="M68,90 C72,58 126,48 142,80 C136,84 128,80 118,78 C104,76 88,80 68,90 Z" fill={fill} />
         </g>
       )
     case 'hood':
-      return <path d="M58,152 C50,110 62,52 100,48 C138,52 150,110 142,152" fill="none" stroke={hood} strokeWidth="12" strokeLinecap="round" />
+      return <path d="M58,152 C50,110 62,52 100,48 C138,52 150,110 142,152" fill="none" stroke={rimOnly ? fill : hood} strokeWidth="12" strokeLinecap="round" />
     case 'spiky':
       return <path d="M62,104 L58,80 L70,84 L68,62 L82,72 L86,52 L98,66 L108,46 L114,66 L128,54 L126,74 L142,70 L136,88 L140,102 C130,88 116,82 100,82 C86,82 72,90 62,104 Z" fill={fill} />
     case 'curly-puffs':
       return (
-        <g fill={solid}>
+        <g fill={f}>
           <path d="M64,100 C62,74 80,62 100,62 C120,62 138,74 136,100 C128,86 114,80 100,80 C86,80 72,86 64,100 Z" />
-          {[70, 80, 90, 100, 110, 120, 130].map((x, i) => (
-            <circle key={x} cx={x} cy={i % 2 ? 66 : 69} r="6" />
-          ))}
+          {[70, 80, 90, 100, 110, 120, 130].map((x, i) => <circle key={x} cx={x} cy={i % 2 ? 66 : 69} r="6" />)}
         </g>
       )
     case 'buzz-beard':
       return (
-        <g fill={solid}>
+        <g fill={f}>
           <path d="M64,98 C64,72 80,62 100,62 C120,62 136,72 136,98 C128,82 116,76 100,76 C84,76 72,82 64,98 Z" opacity="0.92" />
           <path d="M66,116 C68,142 82,158 100,160 C118,158 132,142 134,116 C130,132 120,144 110,142 Q100,137 90,142 C80,144 70,132 66,116 Z" />
           <path d="M87,136 Q93,129 100,132 Q107,129 113,136 Q100,133 87,136 Z" />
@@ -204,16 +409,14 @@ function HairFront({ style, fill, solid, hood, accent }: { style: HairStyle; fil
       return (
         <g fill={fill}>
           <path d="M64,106 C62,72 80,58 100,58 C120,58 138,72 136,106 C132,84 118,72 100,70 C82,72 68,84 64,106 Z" />
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <ellipse key={i} cx={134 + i * 1.6} cy={124 + i * 15} rx="7" ry="9" stroke="#000" strokeOpacity="0.25" strokeWidth="1" />
-          ))}
-          <circle cx="144" cy="214" r="2.5" fill={accent} />
+          {[0, 1, 2, 3, 4, 5].map((i) => <ellipse key={i} cx={134 + i * 1.6} cy={124 + i * 15} rx="7" ry="9" stroke="#000" strokeOpacity="0.25" strokeWidth="1" />)}
+          {!rimOnly && <circle cx="144" cy="214" r="2.5" fill={accent} />}
         </g>
       )
     case 'mohawk':
       return (
         <g>
-          <path d="M64,98 C64,74 80,64 100,64 C120,64 136,74 136,98 C128,82 116,78 100,78 C84,78 72,82 64,98 Z" fill={solid} opacity="0.35" />
+          <path d="M64,98 C64,74 80,64 100,64 C120,64 136,74 136,98 C128,82 116,78 100,78 C84,78 72,82 64,98 Z" fill={f} opacity="0.35" />
           <path d="M88,86 C84,58 92,34 100,26 C108,34 116,58 112,86 C106,80 94,80 88,86 Z" fill={fill} />
         </g>
       )
@@ -232,10 +435,11 @@ function AccessoryLayer({ kind, accent, glow }: { kind: Accessory; accent: strin
       )
     case 'glasses':
       return (
-        <g fill="none" stroke="#c8d6ff" strokeWidth="1.8">
-          <rect x="74" y="104" width="24" height="17" rx="5" fill={accent} fillOpacity="0.08" />
-          <rect x="102" y="104" width="24" height="17" rx="5" fill={accent} fillOpacity="0.08" />
+        <g fill="none" stroke="#1a1f33" strokeWidth="2.6">
+          <rect x="74" y="104" width="24" height="17" rx="4" fill={accent} fillOpacity="0.12" />
+          <rect x="102" y="104" width="24" height="17" rx="4" fill={accent} fillOpacity="0.12" />
           <path d="M98,110 L102,110 M74,110 L64,108 M126,110 L136,108" />
+          <path d="M77,107 L84,107 M105,107 L112,107" stroke={PINK} strokeWidth="1" strokeOpacity="0.8" />
         </g>
       )
     case 'visor':
@@ -256,10 +460,9 @@ function AccessoryLayer({ kind, accent, glow }: { kind: Accessory; accent: strin
       )
     case 'earrings':
       return (
-        <g fill={accent} filter={glow}>
-          <circle cx="63" cy="126" r="2.8" />
-          <circle cx="137" cy="126" r="2.8" />
-          <path d="M63,129 L63,136 M137,129 L137,136" stroke={accent} strokeWidth="1.4" />
+        <g fill="none" stroke={accent} filter={glow}>
+          <circle cx="62" cy="132" r="6" strokeWidth="1.6" />
+          <circle cx="138" cy="132" r="6" strokeWidth="1.6" />
         </g>
       )
     case 'earpiece':
