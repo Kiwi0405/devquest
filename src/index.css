@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* DevQuest design tokens. Use these, never raw hex values in components. */
+@theme {
+  --color-void: #080a12;      /* Obsidian Black: app background */
+  --color-night: #0c1020;     /* Midnight Navy */
+  --color-deep: #10172b;      /* Deep Space */
+  --color-surface: #151d31;   /* Dark Slate: cards */
+  --color-raised: #1b2540;    /* Elevated Panel */
+
+  --color-neon-cyan: #00e5ff;
+  --color-neon-purple: #985eff;
+  --color-neon-blue: #477bff;
+  --color-neon-green: #a3ff66;
+  --color-neon-orange: #ffaa48;
+  --color-neon-red: #ff4b64;
+
+  --color-ink: #e8edff;       /* primary text, 15:1 on void */
+  --color-dim: #a3aed0;       /* secondary text, 8:1 on void */
+  --color-faint: #6f7aa0;     /* tertiary text, decorative labels only */
+  --color-line: rgb(150 170 255 / 0.1);
+  --color-line-strong: rgb(150 170 255 / 0.2);
+
+  --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --shadow-glow-cyan: 0 0 0 1px rgb(0 229 255 / 0.35), 0 0 24px -4px rgb(0 229 255 / 0.45);
+  --shadow-glow-purple: 0 0 0 1px rgb(152 94 255 / 0.4), 0 0 24px -4px rgb(152 94 255 / 0.5);
+  --shadow-panel: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.8);
+
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-scan: scan 3.5s linear infinite;
+  @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+  @keyframes scan { from { transform: translateY(-100%) } to { transform: translateY(100%) } }
+}
+
+@layer base {
+  html { color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-void text-ink font-sans antialiased;
+    min-height: 100dvh;
+    background-image:
+      radial-gradient(1200px 600px at 15% -10%, rgb(71 123 255 / 0.12), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgb(152 94 255 / 0.1), transparent 60%),
+      radial-gradient(800px 600px at 50% 120%, rgb(0 229 255 / 0.06), transparent 60%);
+    background-attachment: fixed;
+  }
+  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  code, kbd, pre { @apply font-mono; }
+  :focus-visible { outline: 2px solid var(--color-neon-cyan); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: rgb(0 229 255 / 0.3); }
+}
+
+@layer components {
+  /* Glass panel: the base surface of the HUD language. */
+  .panel {
+    @apply rounded-2xl border border-line bg-surface/70 backdrop-blur-md;
+    box-shadow: var(--shadow-panel);
+  }
+  .panel-raised { @apply rounded-2xl border border-line-strong bg-raised/80 backdrop-blur-md; box-shadow: var(--shadow-panel); }
+  /* Cut-corner frame used for game-like callouts. */
+  .hud-cut { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+  .eyebrow { @apply font-mono text-[11px] uppercase tracking-[0.2em] text-neon-cyan; }
+  .grid-bg {
+    background-image: linear-gradient(rgb(150 170 255 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(150 170 255 / 0.05) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}

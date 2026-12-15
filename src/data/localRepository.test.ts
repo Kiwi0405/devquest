@@ -1,0 +1,43 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { LocalRepository } from './localRepository'
+
+describe('LocalRepository', () => {
+  let repo: LocalRepository
+  beforeEach(() => {
+    localStorage.clear()
+    repo = new LocalRepository(localStorage)
+  })
+
+  it('creates a profile with zero progress and a welcome notification', async () => {
+    const p = await repo.createProfile({ nickname: ' Byte  Runner ', characterId: 'vega' })
+    expect(p).toMatchObject({ nickname: 'Byte Runner', characterId: 'vega', xp: 0, coins: 0 })
+    expect(await repo.getProfile()).toEqual(p)
+    const notes = await repo.listNotifications()
+    expect(notes).toHaveLength(1)
+    expect(notes[0].read).toBe(false)
+  })
+
+  it('validates input and refuses a second profile', async () => {
+    await expect(repo.createProfile({ nickname: 'x', characterId: 'nova' })).rejects.toThrow()
+    await expect(repo.createProfile({ nickname: 'Valid', characterId: 'nobody' })).rejects.toThrow('Unknown character')
+    await repo.createProfile({ nickname: 'Valid', characterId: 'nova' })
+    await expect(repo.createProfile({ nickname: 'Again', characterId: 'nova' })).rejects.toThrow()
+  })
+
+  it('only patches cosmetic fields, never XP or coins', async () => {
+    await repo.createProfile({ nickname: 'Valid', characterId: 'nova' })
+    const sneaky = { characterId: 'kai', xp: 99999, coins: 500 } as unknown as { characterId: string }
+    const p = await repo.updateProfile(sneaky)
+    expect(p).toMatchObject({ characterId: 'kai', xp: 0, coins: 0 })
+  })
+
+  it('recovers from corrupt storage and resets cleanly', async () => {
+    localStorage.setItem('devquest:v1', '{not json')
+    expect(await repo.getProfile()).toBeNull()
+    await repo.createProfile({ nickname: 'Valid', characterId: 'nova' })
+    await repo.markAllNotificationsRead()
+    expect((await repo.listNotifications()).every((n) => n.read)).toBe(true)
+    await repo.resetAll()
+    expect(await repo.getProfile()).toBeNull()
+  })
+})
