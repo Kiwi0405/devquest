@@ -1,4 +1,4 @@
-import { Award, Pencil, Skull, Sparkles, Swords, UserRound, type LucideIcon } from 'lucide-react'
+import { Award, ChevronsUp, Pencil, Skull, Sparkles, Swords, UserRound, Workflow, type LucideIcon } from 'lucide-react'
 import type { ActivityKind } from '@/data/types'
 
 export const ACTIVITY_META: Record<ActivityKind, { icon: LucideIcon; color: string; title: string }> = {
@@ -8,4 +8,6 @@ export const ACTIVITY_META: Record<ActivityKind, { icon: LucideIcon; color: stri
   mission: { icon: Swords, color: '#a3ff66', title: 'Mission complete' },
   boss: { icon: Skull, color: '#ff4b64', title: 'Boss defeated' },
   achievement: { icon: Award, color: '#ffaa48', title: 'Achievement' },
+  skill: { icon: Workflow, color: '#00e5ff', title: 'Skill proven' },
+  level: { icon: ChevronsUp, color: '#985eff', title: 'Level up' },
 }

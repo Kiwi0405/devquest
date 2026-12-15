@@ -1,7 +1,7 @@
 # DevQuest: project progress
 
-**Current phase:** Phase 2 (Dashboard & World Map): ✅ complete and verified, 2026-12-15
-**Next phase:** Phase 3 (Curriculum & Game Engine)
+**Current phase:** Phase 3 (Curriculum & Game Engine): ✅ complete and verified, 2026-12-15
+**Next phase:** Phase 4 (Code Arena)
 
 ## Phase 0: Project audit (2026-12-15)
 **Findings**
@@ -95,11 +95,76 @@ Changes:
 - The main JS chunk is ~175 KB gzip (React, router and Motion). Consider replacing Motion with CSS for simple transitions.
 - Not pushed: still no GitHub remote.
 
-## Exact next steps (Phase 3: Curriculum & Game Engine)
-1. Mission content model: steps (concept → example → exercise → quiz → challenge) with typed check definitions.
-2. Write full lesson content for Foundation Forest chapter 1–2 first; a mission player route `/missions/:id`.
-3. Game engine (`game/engine.ts`): pure `applyMissionResult(state, result)` → XP/coin ledger entries, achievements,
-   streak update, unlocks; repository `recordMissionResult` (local now, server-verified in Phase 7).
-4. Quiz engine (port the CodeMaster ideas: unseen first, retry wrong answers).
-5. Skill tree (skills granted only by passed practical checks), daily quests, reward animations and toasts.
-6. Missions page (`/missions`), Achievements page, Skill Tree page.
+## Phase 3: Curriculum & Game Engine ✅
+**Built**
+- **Content model** (`curriculum/content.ts`, `builders.ts`): missions are steps (`concept` with optional example,
+  `quiz`, `code`). Code steps have a starter, typed automated checks, three progressive hints, a reference solution and an
+  explanation. Bosses have a briefing, checks, hints and a reference solution that is never shown in the UI.
+- **Foundation Forest content** (`curriculum/forest/*`): all 19 missions written, plus the Thornroot Warden boss
+  (20 checks: document validity, landmarks, headings, alt, labelled form, Flexbox/Grid with no floats, responsive change,
+  no overflow at 375px, contrast).
+- **Evaluator** (`features/evaluator/`): learner HTML/CSS renders offscreen in an iframe with `sandbox="allow-same-origin"`
+  and **no `allow-scripts`**. A CSP blocks all network access, meta refresh is stripped and link clicks are inert.
+  `styles.css` applies only when the HTML links it, with a warning when it doesn't. `assets/*.svg` images become offline
+  placeholders. Checks read the real DOM and computed styles at 375px/1024px. Check types: doctype, exists (min/max),
+  attr, text, style, size, source regex, labels, alt, headings, WCAG contrast, no-overflow, responsive.
+  The live preview uses `sandbox=""` (opaque origin).
+- **Game engine** (`game/engine.ts`, `game/dailyQuests.ts`): a pure `applyEvent(state, event, now)`.
+  - XP only on a mission's first clear or a boss's first defeat; replays are "practice".
+  - Assisted (hints/solution) vs independent is recorded, with no XP penalty.
+  - Calendar-day streaks.
+  - Three deterministic daily quests per day, paying coins.
+  - Achievement rules from verified progress, paying coins.
+  - One skill per chapter, proven only when all its challenge/debug/project missions pass.
+  - Level and rank-up events; the boss defeat unlocks the next world.
+  - An append-only XP/coin ledger, capped at 500 entries on the device.
+- **Repository**:
+  - `recordEvent` validates (unknown or locked missions and sealed bosses are rejected), runs the engine, and writes the
+    activity log and notifications.
+  - `getRecords` returns achievements, skills, today's quests and the ledger. Drafts are saved per step.
+- **UI**:
+  - Mission player `/missions/:id`: stepper, Markdown lessons, quiz with retry of missed questions only (reshuffled),
+    code workspace (textarea editor with tabs and line numbers, live preview with a phone toggle, objectives with specific
+    failure detail, hints → solution behind confirmation), and a completion screen with rewards.
+  - Boss battle `/map/:id/boss`: an HP bar with one segment per check, "Strike", hints only, and a victory screen.
+  - Missions page with filters and "Up next". Achievements page with badges, today's quests and a coin log. Skill tree.
+  - Reward toasts for level/rank/achievement/skill/quest/unlock.
+  - Dashboard: Start/Continue/Fight button, daily quests, real achievements.
+  - World detail: Start/Replay mission, Face the boss, Rematch.
+  - Ctrl+K indexes missions.
+- **Dev tool** `/__verify` (dev builds only) runs every reference solution and starter through the real evaluator.
+
+**Verified (2026-12-15)**
+- `npm test`: 55/55. New tests cover the engine (XP once, immutability, assistance, streaks, achievements, skills, boss
+  unlock, levels/ranks, quests), the evaluator's structural checks + contrast maths + document builder, content integrity,
+  and repository gatekeeping.
+- `/__verify` in Chromium: **18/18 exercises OK**. Every reference solution passes all its checks, and every starter fails
+  at least one.
+- Typecheck and build are clean. Lint has 7 warnings, all of the accepted kinds (fast-refresh exports, PlayerContext load effect).
+  `/__verify` and `/__gallery` are absent from the production build.
+- Playwright e2e (desktop 1440×900 + iPhone 13):
+  - Dashboard "Start mission" → concept steps → quiz fail → retry → pass → code step: starter fails 0/5, hint shown,
+    solution typed, all checks pass → "Complete mission" → +50 XP, First Line of Code, +20 coins, streak, toast.
+  - Locked mission URL shows the locked state; the boss is sealed.
+  - With progress seeded (test only): Face the boss → starter leaves HP 19/20 → reference solution brings it to 0
+    → Defeat → JavaScript City unlocked, +500 XP, Level 3, 8 skills, 3 achievements.
+  - Missions, Achievements, Skill Tree and Dashboard render. Ctrl+K "specificity" finds the quiz.
+  - Mobile mission and quiz layouts; no horizontal overflow; no console errors.
+- Main JS chunk: 181 KB gzip. Mission content is split into the lazily loaded mission/boss chunks.
+
+**Known limitations**
+- Still device-local: a determined user can edit localStorage. Phase 7 moves `recordEvent` server-side.
+  - HTML/CSS checks need a browser, so the server will re-run them in a headless browser or an Edge-compatible DOM.
+    Until then, the client's verdict is trusted.
+- Worlds 2–6 have chapters but no missions yet, so their skill nodes say "Missions in development".
+- The editor is a textarea (no syntax highlighting or autocomplete); Monaco arrives with the Code Arena in Phase 4.
+- Coins have nothing to buy yet: the cosmetic shop is planned alongside character evolutions.
+
+## Exact next steps (Phase 4: Code Arena)
+1. Monaco editor (lazy-loaded) with the code theme tokens, multi-file projects (HTML/CSS/JS).
+2. JS sandbox runner: `<iframe sandbox="allow-scripts">` (no allow-same-origin) + postMessage bridge, console capture,
+   timeouts / infinite-loop guard, error overlay.
+3. Test harness for JS missions (assertions run inside the sandbox, results posted back).
+4. Swap the mission editor to Monaco on desktop (keep the textarea fallback on small phones).
+5. My Projects: save/load/rename/delete projects via the repository.
+6. Then write JavaScript City missions + boss using the new JS checks.

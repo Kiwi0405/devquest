@@ -50,4 +50,32 @@ describe('LocalRepository', () => {
     expect(acts.map((a) => a.kind)).toEqual(['rename', 'character', 'joined'])
     expect(await repo.getProgress()).toEqual({ missions: {}, bossesDefeated: {} })
   })
+
+  describe('recordEvent', () => {
+    const done = (missionId: string) => ({ type: 'mission-complete' as const, missionId, hintsUsed: 0, solutionViewed: false })
+
+    it('rejects missions that are locked or unknown', async () => {
+      await repo.createProfile({ nickname: 'Valid', characterId: 'nova' })
+      await expect(repo.recordEvent(done('forest-roots-2'))).rejects.toThrow('previous mission')
+      await expect(repo.recordEvent(done('made-up'))).rejects.toThrow('Unknown mission')
+      await expect(repo.recordEvent({ type: 'boss-defeated', worldId: 'forest', hintsUsed: 0 })).rejects.toThrow('Clear every mission')
+      expect((await repo.getProfile())!.xp).toBe(0)
+    })
+
+    it('records progress, XP, activity and notifications through the engine', async () => {
+      await repo.createProfile({ nickname: 'Valid', characterId: 'nova' })
+      const rewards = await repo.recordEvent(done('forest-roots-1'))
+      expect(rewards).toContainEqual(expect.objectContaining({ kind: 'xp', amount: 50 }))
+      expect((await repo.getProfile())!.xp).toBe(50)
+      expect((await repo.getProgress()).missions['forest-roots-1']).toBeDefined()
+      const records = await repo.getRecords()
+      expect(records.achievements['first-line']).toBeDefined()
+      expect(records.ledger.length).toBeGreaterThan(0)
+      expect(records.daily.quests).toHaveLength(3)
+      const activity = await repo.listActivity()
+      expect(activity.map((a) => a.kind)).toEqual(expect.arrayContaining(['mission', 'achievement']))
+      // next mission is now open
+      await expect(repo.recordEvent(done('forest-roots-2'))).resolves.toBeDefined()
+    })
+  })
 })

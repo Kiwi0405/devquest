@@ -1,4 +1,4 @@
-import { ArrowRight, Coins, Flame, Lock, Map as MapIcon, Play, Star, Trophy } from 'lucide-react'
+import { ArrowRight, Check, Coins, Flame, Lock, Map as MapIcon, Play, Skull, Star, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ButtonLink } from '@/design/components/Button'
 import { Panel } from '@/design/components/Panel'
@@ -13,14 +13,15 @@ import { getCharacter } from '@/features/characters/characters'
 import { usePlayer, useProfile } from '@/features/player/PlayerContext'
 import { WorldScene } from '@/features/worlds/WorldScene'
 import { ACHIEVEMENTS } from '@/game/achievements'
+import { QUEST_BY_ID } from '@/game/dailyQuests'
 import { levelProgress, rankForLevel } from '@/game/levels'
-import { currentWorld, isWorldUnlocked, nextStep, worldStats } from '@/game/progress'
+import { bossAvailable, currentWorld, isWorldUnlocked, nextStep, worldStats } from '@/game/progress'
 import { timeAgo } from '@/lib/time'
 
 /** Command Center. Every number here comes from the player's save; nothing is placeholder data. */
 export function DashboardPage() {
   const profile = useProfile()
-  const { progress, activity } = usePlayer()
+  const { progress, activity, records } = usePlayer()
   const character = getCharacter(profile.characterId)
   const lp = levelProgress(profile.xp)
   const rank = rankForLevel(lp.level)
@@ -28,7 +29,8 @@ export function DashboardPage() {
   const stats = worldStats(world, progress)
   const step = nextStep(world, progress)
   const [titleTop, ...titleRest] = world.name.split(' ')
-  const unlockedAchievements = new Set<string>() // evaluated by the game engine from Phase 3
+  const unlockedAchievements = new Set(Object.keys(records.achievements))
+  const bossReady = bossAvailable(world, progress) && !progress.bossesDefeated[world.id]
 
   return (
     <div className="grid gap-5 xl:grid-cols-12">
@@ -47,7 +49,13 @@ export function DashboardPage() {
             <p className="mt-3 font-medium text-ink">{world.environment}</p>
             <p className="mt-2 text-sm leading-relaxed text-dim">{world.tagline} {world.story.split('. ')[0]}.</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <ButtonLink to={`/map/${world.id}`} icon={<Play size={16} fill="currentColor" />}>Enter world</ButtonLink>
+              {bossReady ? (
+                <ButtonLink to={`/map/${world.id}/boss`} icon={<Skull size={16} />}>Fight {world.boss.name}</ButtonLink>
+              ) : step?.mission ? (
+                <ButtonLink to={`/missions/${step.mission.id}`} icon={<Play size={16} fill="currentColor" />}>{stats.missionsDone ? 'Continue' : 'Start'} mission</ButtonLink>
+              ) : (
+                <ButtonLink to={`/map/${world.id}`} icon={<Play size={16} fill="currentColor" />}>Enter world</ButtonLink>
+              )}
               <ButtonLink to="/map" variant="secondary" icon={<MapIcon size={16} />}>World map</ButtonLink>
             </div>
           </div>
@@ -152,10 +160,31 @@ export function DashboardPage() {
         </Link>
       </Panel>
 
+      {/* Daily quests */}
+      <Panel className="p-5 xl:col-span-4">
+        <PanelHeader title="Daily quests" to="/achievements" linkLabel="Rewards" extra={<span className="font-mono text-xs text-dim">{records.daily.quests.filter((q) => q.done).length} / 3</span>} />
+        <ul className="space-y-3">
+          {records.daily.quests.map((q) => {
+            const def = QUEST_BY_ID.get(q.id)!
+            return (
+              <li key={q.id} className="rounded-xl border border-line bg-void/30 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`flex items-center gap-1.5 text-sm font-medium ${q.done ? 'text-neon-green' : 'text-ink'}`}>{q.done && <Check size={14} />}{def.title}</span>
+                  <span className="flex items-center gap-1 font-mono text-xs text-neon-orange"><Coins size={12} />{def.coins}</span>
+                </div>
+                <p className="mt-0.5 text-xs text-dim">{def.description}</p>
+                <ProgressBar value={q.progress / def.target} label={`${def.title} progress`} tone={q.done ? 'green' : 'cyan'} size="xs" className="mt-2" />
+              </li>
+            )
+          })}
+        </ul>
+        <p className="mt-3 text-[11px] text-dim">New quests every day. Coins are cosmetic only.</p>
+      </Panel>
+
       {/* Achievements */}
-      <Panel className="p-5 xl:col-span-12">
+      <Panel className="p-5 xl:col-span-8">
         <PanelHeader title="Achievements" to="/achievements" extra={<span className="font-mono text-xs text-dim">{unlockedAchievements.size} / {ACHIEVEMENTS.length} unlocked</span>} />
-        <ul className="grid grid-cols-3 gap-4 sm:grid-cols-5 lg:grid-cols-10">
+        <ul className="grid grid-cols-3 gap-4 sm:grid-cols-5">
           {ACHIEVEMENTS.map((a) => <li key={a.id}><AchievementBadge achievement={a} unlocked={unlockedAchievements.has(a.id)} /></li>)}
         </ul>
       </Panel>

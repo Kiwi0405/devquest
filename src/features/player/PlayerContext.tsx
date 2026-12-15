@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Repository } from '@/data/repository'
-import type { ActivityEvent, NewProfileInput, PlayerNotification, PlayerProgress, PlayerProfile, PlayerSettings, ProfilePatch } from '@/data/types'
+import type { ActivityEvent, NewProfileInput, PlayerNotification, PlayerProgress, PlayerProfile, PlayerRecords, PlayerSettings, ProfilePatch } from '@/data/types'
+import type { GameEvent, Reward } from '@/game/engine'
+import { dailyFor, dayKey } from '@/game/dailyQuests'
 
 type Status = 'loading' | 'ready' | 'error'
 
@@ -12,6 +14,9 @@ interface PlayerState {
   settings: PlayerSettings
   progress: PlayerProgress
   activity: ActivityEvent[]
+  records: PlayerRecords
+  /** Reports a verified learning event; resolves with the rewards the engine granted. */
+  recordEvent(event: GameEvent): Promise<Reward[]>
   createProfile(input: NewProfileInput): Promise<void>
   updateProfile(patch: ProfilePatch): Promise<void>
   updateSettings(patch: Partial<PlayerSettings>): Promise<void>
@@ -21,6 +26,14 @@ interface PlayerState {
 }
 
 const PlayerCtx = createContext<PlayerState | null>(null)
+const RepoCtx = createContext<Repository | null>(null)
+
+/** Direct repository access for non-game data such as drafts. */
+export function useRepository(): Repository {
+  const repo = useContext(RepoCtx)
+  if (!repo) throw new Error('useRepository must be used inside <PlayerProvider>')
+  return repo
+}
 
 export function PlayerProvider({ repository, children }: { repository: Repository; children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading')
@@ -30,12 +43,14 @@ export function PlayerProvider({ repository, children }: { repository: Repositor
   const [settings, setSettings] = useState<PlayerSettings>({ reduceMotion: false, ambientEffects: true })
   const [progress, setProgress] = useState<PlayerProgress>({ missions: {}, bossesDefeated: {} })
   const [activity, setActivity] = useState<ActivityEvent[]>([])
+  const [records, setRecords] = useState<PlayerRecords>(() => ({ achievements: {}, skills: {}, daily: dailyFor(null, dayKey(new Date())), ledger: [] }))
 
   const reload = useCallback(async () => {
     try {
-      const [p, n, s, pr, a] = await Promise.all([
-        repository.getProfile(), repository.listNotifications(), repository.getSettings(), repository.getProgress(), repository.listActivity(),
+      const [p, n, s, pr, a, r] = await Promise.all([
+        repository.getProfile(), repository.listNotifications(), repository.getSettings(), repository.getProgress(), repository.listActivity(), repository.getRecords(),
       ])
+      setRecords(r)
       setProfile(p)
       setProgress(pr)
       setActivity(a)
@@ -55,7 +70,19 @@ export function PlayerProvider({ repository, children }: { repository: Repositor
 
   const value = useMemo<PlayerState>(
     () => ({
-      status, error, profile, notifications, settings, progress, activity, reload,
+      status, error, profile, notifications, settings, progress, activity, records, reload,
+      async recordEvent(event) {
+        const rewards = await repository.recordEvent(event)
+        const [p, pr, a, n, r] = await Promise.all([
+          repository.getProfile(), repository.getProgress(), repository.listActivity(), repository.listNotifications(), repository.getRecords(),
+        ])
+        setProfile(p)
+        setProgress(pr)
+        setActivity(a)
+        setNotifications(n)
+        setRecords(r)
+        return rewards
+      },
       async createProfile(input) {
         setProfile(await repository.createProfile(input))
         setNotifications(await repository.listNotifications())
@@ -77,10 +104,10 @@ export function PlayerProvider({ repository, children }: { repository: Repositor
         await reload()
       },
     }),
-    [status, error, profile, notifications, settings, progress, activity, reload, repository],
+    [status, error, profile, notifications, settings, progress, activity, records, reload, repository],
   )
 
-  return <PlayerCtx.Provider value={value}>{children}</PlayerCtx.Provider>
+  return <RepoCtx.Provider value={repository}><PlayerCtx.Provider value={value}>{children}</PlayerCtx.Provider></RepoCtx.Provider>
 }
 
 export function usePlayer(): PlayerState {

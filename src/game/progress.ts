@@ -73,6 +73,10 @@ export function missionState(world: World, missionId: string, progress: PlayerPr
   return i === 0 || progress.missions[list[i - 1].id] ? 'available' : 'locked'
 }
 
+/**
+ * The boss opens once every authored mission is cleared. Worlds with authored missions always
+ * ship boss content (enforced by missionContent.test.ts), so this also means "playable".
+ */
 export function bossAvailable(world: World, progress: PlayerProgress): boolean {
   const missions = allMissions(world)
   return missions.length > 0 && missions.every((m) => progress.missions[m.id])

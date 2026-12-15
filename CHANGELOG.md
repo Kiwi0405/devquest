@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — 2026-12-15 · Phase 3: Curriculum & Game Engine
+- Foundation Forest is playable: 19 missions (lessons, challenges, quizzes, debugging) and the Thornroot Warden boss.
+- Safe HTML/CSS evaluator: script-free sandboxed iframe + CSP, DOM/computed-style checks at phone and desktop widths, WCAG contrast.
+- Pure game engine: XP on first clear, assisted/independent tracking without penalty, streaks, daily quests, achievements
+  with coins, skills proven by practical missions, level/rank events, world unlock on boss defeat, XP/coin ledger.
+- Mission player, boss battle, Missions, Achievements and Skill Tree pages; reward toasts; per-step drafts; dashboard quests.
+- Dev-only content verifier (`/__verify`): every solution passes, every starter fails.
+
 ## 0.2.0 — 2026-12-15 · Design revision + Phase 2: Dashboard & World Map
 - Design aligned to the owner's inspiration board: purple-led accents, magenta rim light, hero/panel type treatments,
   rebuilt neon-lit portraits with a ring medallion variant, restyled sidebar and HUD. Brief in docs/ART_DIRECTION.md.

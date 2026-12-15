@@ -47,6 +47,12 @@ const WorldMapPage = lazy(() => import('@/pages/WorldMapPage').then((m) => ({ de
 const WorldDetailPage = lazy(() => import('@/pages/WorldDetailPage').then((m) => ({ default: m.WorldDetailPage })))
 // Dev-only art gallery; the import is dropped from production builds.
 const GalleryPage = import.meta.env.DEV ? lazy(() => import('@/dev/GalleryPage').then((m) => ({ default: m.GalleryPage }))) : () => null
+const MissionsPage = lazy(() => import('@/pages/MissionsPage').then((m) => ({ default: m.MissionsPage })))
+const MissionPage = lazy(() => import('@/pages/MissionPage').then((m) => ({ default: m.MissionPage })))
+const BossPage = lazy(() => import('@/pages/BossPage').then((m) => ({ default: m.BossPage })))
+const AchievementsPage = lazy(() => import('@/pages/AchievementsPage').then((m) => ({ default: m.AchievementsPage })))
+const SkillTreePage = lazy(() => import('@/pages/SkillTreePage').then((m) => ({ default: m.SkillTreePage })))
+const VerifyPage = import.meta.env.DEV ? lazy(() => import('@/dev/VerifyPage').then((m) => ({ default: m.VerifyPage }))) : () => null
 const ProfilePage = lazy(() => import('@/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 
 function PageLoader() {
@@ -58,10 +64,10 @@ function PageLoader() {
 }
 const page = (el: ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>
 
-const builtRoutes = new Set(['/', '/settings', '/map', '/profile'])
+const builtRoutes = new Set(['/', '/settings', '/map', '/profile', '/missions', '/achievements', '/skills'])
 
 const router = createBrowserRouter([
-  ...(import.meta.env.DEV ? [{ path: '/__gallery', element: page(<GalleryPage />) }] : []),
+  ...(import.meta.env.DEV ? [{ path: '/__gallery', element: page(<GalleryPage />) }, { path: '/__verify', element: page(<VerifyPage />) }] : []),
   { path: '/onboarding', element: <Gate need="no-profile"><OnboardingPage /></Gate> },
   {
     path: '/',
@@ -71,6 +77,11 @@ const router = createBrowserRouter([
       { path: 'settings', element: page(<SettingsPage />) },
       { path: 'map', element: page(<WorldMapPage />) },
       { path: 'map/:worldId', element: page(<WorldDetailPage />) },
+      { path: 'map/:worldId/boss', element: page(<BossPage />) },
+      { path: 'missions', element: page(<MissionsPage />) },
+      { path: 'missions/:missionId', element: page(<MissionPage />) },
+      { path: 'achievements', element: page(<AchievementsPage />) },
+      { path: 'skills', element: page(<SkillTreePage />) },
       { path: 'profile', element: page(<ProfilePage />) },
       ...NAV_ITEMS.filter((n) => !builtRoutes.has(n.to)).map((n) => ({ path: n.to.slice(1), element: <InDevelopmentPage item={n} /> })),
       { path: '*', element: <NotFoundPage /> },

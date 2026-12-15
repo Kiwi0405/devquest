@@ -21,10 +21,12 @@ src/
   app/            router (App.tsx), nav config (nav.ts), layout/ (AppShell, Sidebar, TopHud, MobileNav, CommandPalette, NotificationsMenu)
   design/         reusable UI primitives (Button, Panel, Chip, ProgressBar, Dialog, Logo, Starfield)
   features/       vertical slices: characters/, onboarding/, player/ (PlayerContext), worlds/ (WorldScene, WorldMap, mapLayout),
-                  missions/, achievements/, activity/; later: arena/, copilot/, cyber/
-  game/           pure game-engine logic: levels/ranks, progress (unlocks, world stats, mission order), achievements
-                  catalogue. No React, no I/O. Must be unit-tested.
-  curriculum/     worlds → chapters → missions as typed data (worlds.ts). Phase 7 adds a SQL seed generator from it.
+                  missions/ (player UI: editor, preview, quiz, hints), evaluator/ (sandboxed HTML/CSS checks),
+                  rewards/ (toasts, summaries), achievements/, activity/; later: arena/, copilot/, cyber/
+  game/           pure game-engine logic: levels/ranks, progress (unlocks, mission order), achievements, daily quests,
+                  engine.ts (applyEvent → new state + rewards). No React, no I/O. Must be unit-tested.
+  curriculum/     worlds.ts (outlines) + content.ts types + forest/* step content (lessons, quizzes, code steps with checks,
+                  hints, solutions) + missionContent.ts registry. Phase 7 adds a SQL seed generator from it.
   data/           Repository interface + implementations. UI never touches storage directly.
   lib/            small helpers (cn, validation, time)
   pages/          route-level screens (heavier ones are lazy-loaded in app/App.tsx)
@@ -34,6 +36,11 @@ src/
   pre-account use and as the offline cache. `SupabaseRepository` (Phase 7) becomes the source of truth.
 - **Anti-cheat:** the client never sets XP/coins. `ProfilePatch` only allows cosmetic fields. From Phase 7, XP is awarded only by
   server-side functions that verify the submission; `xp_transactions`/`coin_transactions` are append-only ledgers.
+- **Mission content rules:** every code step needs 3 progressive hints, a solution that passes all checks and a starter
+  that fails at least one. Run `/__verify` (dev only) after editing content. Bosses never reveal solutions.
+  Load mission content only from lazy route chunks (MissionPage/BossPage), never from the main bundle.
+- **HTML/CSS evaluation (Phase 3):** offscreen iframe `sandbox="allow-same-origin"` WITHOUT `allow-scripts` + CSP
+  (`features/evaluator/document.ts`). Never add allow-scripts to that frame: same-origin + scripts would escape the sandbox.
 - **Code execution (Phase 4):** user code runs only in a browser `<iframe sandbox="allow-scripts">` (no `allow-same-origin`) via
   `srcdoc`, talking to the app via `postMessage`. Never run user code on the app server.
 - **AI (Phase 5):** browser → Supabase Edge Function → LLM API with streaming. API keys live only in Edge Function secrets.

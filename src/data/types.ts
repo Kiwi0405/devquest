@@ -1,3 +1,6 @@
+import type { DailyState } from '@/game/dailyQuests'
+import type { LedgerEntry } from '@/game/engine'
+
 /** Domain records shared by every repository implementation. */
 export interface PlayerProfile {
   id: string
@@ -33,17 +36,40 @@ export interface NewProfileInput {
 /** The only profile fields a player may change directly. */
 export type ProfilePatch = Partial<Pick<PlayerProfile, 'nickname' | 'characterId'>>
 
+export interface MissionRecord {
+  /** First completion; repeats are practice and never change it. */
+  completedAt: string
+  /** Any hint or the solution was used. Tracked for insight, never penalised. */
+  assisted: boolean
+  hintsUsed?: number
+  solutionViewed?: boolean
+  /** Best quiz score, 0..1. */
+  score?: number
+}
+
 /** Completion state. Written only by the game engine (Phase 3) and verified server-side (Phase 7). */
 export interface PlayerProgress {
-  missions: Record<string, { completedAt: string; assisted: boolean; score?: number }>
+  missions: Record<string, MissionRecord>
   bossesDefeated: Record<string, string> // worldId -> ISO date
 }
 
-export type ActivityKind = 'joined' | 'character' | 'rename' | 'mission' | 'boss' | 'achievement'
+export type ActivityKind = 'joined' | 'character' | 'rename' | 'mission' | 'boss' | 'achievement' | 'skill' | 'level'
 
 export interface ActivityEvent {
   id: string
   kind: ActivityKind
   label: string
   createdAt: string
+}
+
+/** Game records owned by the engine: read-only to the UI. */
+export interface PlayerRecords {
+  /** achievement id → unlocked at */
+  achievements: Record<string, string>
+  /** chapter id → skill proven at */
+  skills: Record<string, string>
+  /** Today's quest board (fresh if the stored one is from another day). */
+  daily: DailyState
+  /** Newest first. */
+  ledger: LedgerEntry[]
 }

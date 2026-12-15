@@ -5,11 +5,14 @@
 - [ ] Decide on a **dedicated Supabase project** for DevQuest (Phase 7). Never reuse "Team Grolify Project".
 - [ ] Choose an **LLM provider/key** for Copilot (Phase 5). The key goes in Supabase Edge Function secrets, never in the frontend.
 
-## Phase 3: Curriculum & game engine (next)
-- [ ] Curriculum schema (world → chapter → mission → steps: concept, example, exercise, quiz, challenge, boss)
-- [ ] Foundation Forest full content first (HTML/CSS), then JavaScript City
-- [ ] XP/coin award rules, achievements, skill tree, daily quests, streaks, world unlocking by demonstrated skill
-- [ ] Reward animations + achievement toasts
+## Phase 3: Curriculum & game engine ✅ (2026-12-15)
+- [x] Content model, Foundation Forest (19 missions + boss), sandboxed HTML/CSS evaluator, game engine, mission player,
+      boss battle, Missions/Achievements/Skill Tree pages, reward toasts, content verifier
+
+## Phase 4: Code Arena (next)
+- [ ] Monaco (lazy), multi-file projects, JS sandbox runner (allow-scripts only) + console + timeouts
+- [ ] JS test harness; then JavaScript City missions and the Rogue Signal boss
+- [ ] My Projects (save/load via repository)
 
 ## Later phases
 - Phase 4: Monaco, multi-file projects, sandboxed iframe runner, console capture, test harness, My Projects
@@ -20,7 +23,11 @@
 - Phase 9: test suite expansion, a11y audit, performance, deployment to Vercel
 
 ## Improvements / tech debt
-- [ ] Main chunk ~175 KB gzip: evaluate swapping Motion for CSS transitions in the shell
+- [ ] Main chunk ~181 KB gzip: evaluate swapping Motion for CSS transitions in the shell
+- [ ] Cosmetic coin shop (character accents/frames), so coins have a use
+- [ ] Phase 7: server-side re-verification of HTML/CSS checks (headless browser or DOM lib in an Edge Function)
+- [ ] Move the ad-hoc Playwright scripts (p3 flow + /__verify) into the repo as an e2e suite
+- [ ] Quiz: unseen-first question ordering across replays (CodeMaster idea)
 - [ ] Optional: illustrated character portraits via `portraitUrl` (brief in docs/ART_DIRECTION.md)
 - [ ] Map: remember the last pan/zoom per session; minimap on large screens
 - [ ] Add Playwright e2e suite to the repo (currently run ad-hoc from the session scratchpad)

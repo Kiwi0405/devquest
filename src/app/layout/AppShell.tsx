@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useOutlet } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
+import { RewardsProvider } from '@/features/rewards/RewardsContext'
 import { CommandPalette } from './CommandPalette'
 import { MobileNav } from './MobileNav'
 import { Sidebar } from './Sidebar'
@@ -23,6 +24,7 @@ export function AppShell() {
   }, [])
 
   return (
+    <RewardsProvider>
     <div className="flex min-h-dvh">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-neon-cyan focus:px-3 focus:py-2 focus:text-void">
         Skip to content
@@ -48,5 +50,6 @@ export function AppShell() {
       <MobileNav />
       <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
+    </RewardsProvider>
   )
 }

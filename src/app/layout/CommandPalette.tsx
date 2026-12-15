@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Globe2 } from 'lucide-react'
 import { NAV_ITEMS } from '@/app/nav'
-import { WORLDS } from '@/curriculum/worlds'
+import { allMissions, WORLDS } from '@/curriculum/worlds'
+import { KIND_META } from '@/features/missions/MissionCard'
 import { Dialog } from '@/design/components/Dialog'
 import { cn } from '@/lib/cn'
 
@@ -32,9 +33,13 @@ function PaletteBody({ onClose }: { onClose(): void }) {
       to: `/map/${w.id}`, label: w.name, icon: Globe2,
       description: `World ${w.order} · ${w.chapters.map((c) => c.topics.join(', ')).join(', ')}`,
     }))
-    const all = [...NAV_ITEMS, ...worldEntries]
+    const missionEntries = WORLDS.flatMap((w) => allMissions(w).map((m) => ({
+      to: `/missions/${m.id}`, label: m.title, icon: KIND_META[m.kind].icon,
+      description: `${KIND_META[m.kind].label} · ${w.name} · ${m.objectives.join(', ')}`,
+    })))
+    const all = [...NAV_ITEMS, ...worldEntries, ...missionEntries]
     if (!q) return NAV_ITEMS
-    return all.filter((n) => `${n.label} ${n.description}`.toLowerCase().includes(q))
+    return all.filter((n) => `${n.label} ${n.description}`.toLowerCase().includes(q)).slice(0, 12)
   }, [query])
 
   useEffect(() => {

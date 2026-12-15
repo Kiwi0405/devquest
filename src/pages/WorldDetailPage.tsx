@@ -1,6 +1,6 @@
-import { ArrowLeft, Construction, Lock, Skull, Target } from 'lucide-react'
+import { ArrowLeft, Check, Construction, Lock, Play, Skull, Target } from 'lucide-react'
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { Button, ButtonLink } from '@/design/components/Button'
 import { Chip } from '@/design/components/Chip'
 import { Dialog } from '@/design/components/Dialog'
@@ -19,6 +19,7 @@ export function WorldDetailPage() {
   const world = getWorld(worldId)
   const { progress } = usePlayer()
   const [briefing, setBriefing] = useState<MissionOutline | null>(null)
+  const navigate = useNavigate()
   if (!world) return <NotFoundPage />
 
   const unlocked = isWorldUnlocked(WORLDS, world.id, progress)
@@ -92,7 +93,16 @@ export function WorldDetailPage() {
               <p className="text-sm text-dim">{world.boss.title}. {world.boss.description}</p>
               <p className="mt-2 flex items-start gap-2 text-sm text-ink/90"><Target size={15} className="mt-0.5 shrink-0 text-[#ff8a9a]" />{world.boss.challenge}</p>
             </div>
-            <p className="text-sm text-dim sm:max-w-[180px] sm:text-right">{bossOpen ? 'Boss battles arrive in build phase 3.' : 'Opens after every mission in this world is cleared.'}</p>
+            {stats.bossDefeated ? (
+              <div className="flex flex-col items-start gap-2 sm:items-end">
+                <Chip tone="green" icon={<Check size={12} />}>Defeated</Chip>
+                <ButtonLink to={`/map/${world.id}/boss`} variant="secondary" size="sm">Rematch</ButtonLink>
+              </div>
+            ) : bossOpen ? (
+              <ButtonLink to={`/map/${world.id}/boss`} variant="danger" icon={<Skull size={16} />}>Face the boss</ButtonLink>
+            ) : (
+              <p className="text-sm text-dim sm:max-w-[180px] sm:text-right">Opens after every mission in this world is cleared.</p>
+            )}
           </div>
         </Panel>
       </div>
@@ -112,8 +122,12 @@ export function WorldDetailPage() {
               {briefing.objectives.map((o) => <li key={o} className="flex gap-2 text-sm text-ink/90"><Target size={15} className="mt-0.5 shrink-0 text-neon-cyan" />{o}</li>)}
             </ul>
             <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-4">
-              <p className="text-xs text-dim">Playable missions (lessons, code challenges, automated checks) arrive in build phase 3.</p>
-              <Button disabled>Start mission</Button>
+              {(() => {
+                const st = unlocked ? missionState(world, briefing.id, progress) : 'locked'
+                if (st === 'locked') return (<><p className="flex items-center gap-1.5 text-xs text-dim"><Lock size={13} /> {unlocked ? 'Clear the previous mission to open this one.' : `Defeat ${prev?.boss.name} to unlock this world.`}</p><Button disabled>Locked</Button></>)
+                return (<><p className="text-xs text-dim">{st === 'completed' ? 'Cleared. Replays are practice: no extra XP, but they count for daily quests.' : 'Your code is checked automatically in a safe sandbox.'}</p>
+                  <Button icon={<Play size={16} fill="currentColor" />} onClick={() => navigate(`/missions/${briefing.id}`)}>{st === 'completed' ? 'Replay mission' : 'Start mission'}</Button></>)
+              })()}
             </div>
           </div>
         )}
