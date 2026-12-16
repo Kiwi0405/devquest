@@ -14,7 +14,7 @@ nothing is traced or copied.
 - **Surfaces:** glass panels on near-black navy; glow only for active, focus and reward states.
 
 ## Current assets (all original vector art, in code)
-- `features/characters/CharacterAvatar.tsx`: ten portraits; variants `portrait | head | ring`; backdrops `scene | plain | none`; tier 0–4 evolution.
+- `public/characters/*.webp`: the ten illustrated portraits (owner-supplied). `features/characters/CharacterAvatar.tsx`: frames them, with ten vector portraits as fallback; variants `portrait | head | ring`; backdrops `scene | plain | none`; tier 0–4 evolution.
 - `features/worlds/WorldScene.tsx`: six environments (forest guardian, neon city, floating crystal kingdom, server
   catacombs, security ops hex grid, orbital station).
 - Dev gallery: `npm run dev`, then open `/__gallery` (not included in production builds).

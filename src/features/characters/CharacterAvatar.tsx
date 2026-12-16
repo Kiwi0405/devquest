@@ -36,17 +36,63 @@ export function CharacterAvatar({ character, tier = 0, className, variant = 'por
   const label = title ?? `${character.name}, ${character.title}`
 
   if (character.portraitUrl && !imgFailed) {
-    return (
-      <img
-        src={assetUrl(character.portraitUrl)}
-        alt={label}
-        onError={() => setImgFailed(true)}
-        className={cn('block object-cover', variant === 'ring' && 'rounded-full', className)}
-        style={{ objectPosition: variant === 'portrait' ? 'center' : 'center 25%' }}
-      />
-    )
+    return <IllustratedPortrait src={assetUrl(character.portraitUrl)} accent={character.accent} tier={tier} variant={variant} className={className} label={label} onError={() => setImgFailed(true)} />
   }
   return <VectorPortrait character={character} tier={tier} className={className} variant={variant} backdrop={backdrop} label={label} />
+}
+
+/** Zoom into the face for the smaller crops; the illustrations are square head-and-shoulders shots. */
+const CROP = {
+  portrait: { scale: 1, origin: '50% 50%' },
+  ring: { scale: 1.45, origin: '50% 40%' },
+  head: { scale: 1.9, origin: '50% 40%' },
+} as const
+
+function IllustratedPortrait({ src, accent, tier, variant, className, label, onError }: {
+  src: string; accent: string; tier: number; variant: 'portrait' | 'head' | 'ring'; className?: string; label: string; onError(): void
+}) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const crop = CROP[variant]
+  return (
+    <span role="img" aria-label={label} className={cn('relative block overflow-hidden', variant === 'portrait' && 'aspect-[5/6]', variant === 'ring' && 'rounded-full', className)}>
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        decoding="async"
+        onError={onError}
+        className="absolute inset-0 h-full w-full object-cover"
+        style={{ transform: crop.scale === 1 ? undefined : `scale(${crop.scale})`, transformOrigin: crop.origin }}
+      />
+      {variant === 'portrait' && (
+        <>
+          {/* rank evolution, layered over the art: accent edge (1+), lower glow (3+), HUD corners (4) */}
+          {tier >= 1 && <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ boxShadow: `inset 0 0 0 1.5px ${accent}66` }} />}
+          {tier >= 3 && <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3" style={{ background: `linear-gradient(to top, ${accent}40, transparent)` }} />}
+          {tier >= 4 && (
+            <svg aria-hidden viewBox="0 0 100 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
+              <path d="M4,16 V4 H16 M84,4 H96 V16 M96,104 V116 H84 M16,116 H4 V104" fill="none" stroke={accent} strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+            </svg>
+          )}
+        </>
+      )}
+      {variant === 'ring' && (
+        <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full">
+          <defs>
+            <linearGradient id={`ring-${uid}`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor={PINK} />
+              <stop offset="50%" stopColor="#985eff" />
+              <stop offset="100%" stopColor={CYAN} />
+            </linearGradient>
+          </defs>
+          <circle cx="50" cy="50" r="48" fill="none" stroke={`url(#ring-${uid})`} strokeWidth="3" />
+          <circle cx="50" cy="50" r="45" fill="none" stroke={`url(#ring-${uid})`} strokeOpacity="0.35" strokeWidth="1" />
+          {tier >= 2 && <circle cx="50" cy="50" r="42.5" fill="none" stroke={accent} strokeOpacity="0.5" strokeWidth="0.8" />}
+          {tier >= 4 && <circle cx="50" cy="50" r="40" fill="none" stroke={accent} strokeOpacity="0.8" strokeWidth="1" strokeDasharray="1.5 4" />}
+        </svg>
+      )}
+    </span>
+  )
 }
 
 function VectorPortrait({ character, tier, className, variant, backdrop, label }: Required<Omit<Props, 'title' | 'className'>> & { className?: string; label: string }) {

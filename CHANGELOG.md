@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 — 2026-12-16 · Illustrated character portraits
+- All ten characters now use the owner's illustrated, painted neon-city portraits (`public/characters/*.webp`, 1024², ~50 KB each).
+- Image portraits get the same pink→purple→cyan neon ring, zoomed face crops for rings and HUD icons, and rank-tier
+  effects layered on top (accent edge, glow, HUD corners, inner rings). The vector portraits remain as the fallback.
+
 ## 0.3.1 — 2026-12-16 · Typography + editor boilerplate
 - Typography switched to Poppins for headings and body (owner request); JetBrains Mono stays for code and HUD labels.
 - Code editor: VS Code-style Emmet boilerplate. Type `!` (or `html:5`) on an empty line and press Tab or Enter to insert

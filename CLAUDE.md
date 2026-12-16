@@ -69,8 +69,8 @@ Surfaces: `.panel` (glass), `.panel-raised`, `.hud-cut` (cut-corner frame), `.ey
 Code Arena syntax tokens: `--color-code-*`. **Art direction and the owner's inspiration board: `docs/ART_DIRECTION.md`. Read it before any visual work.**
 Rules: controlled glow (focus/active/rewards only), AA contrast minimum (use `dim` not `faint` for real information),
 respect `prefers-reduced-motion` + in-app "Reduce motion", mobile-specific patterns (bottom nav, bottom sheets), never just shrink desktop.
-Characters: original layered-SVG portraits in `features/characters/CharacterAvatar.tsx` (variants portrait/head/ring;
-`tier` 0–4 adds cosmetic evolution; optional `portraitUrl` swaps in illustrated art). World art: `features/worlds/WorldScene.tsx`.
+Characters: illustrated portraits (owner-supplied, `public/characters/<id>.webp`, prompts in `docs/CHARACTER_PORTRAITS.md`) rendered by
+`features/characters/CharacterAvatar.tsx` (variants portrait/head/ring; `tier` 0–4 adds cosmetic overlays); layered-SVG portraits are the fallback. World art: `features/worlds/WorldScene.tsx`.
 Dev-only gallery of all art at `/__gallery`.
 
 ## Conventions
