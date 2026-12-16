@@ -54,13 +54,18 @@ src/
   The function verifies the token itself (`verify_jwt = false`, see `supabase/config.toml`) and reserves a slot through the
   `copilot_reserve` RPC (per-user daily and minute limits plus a global cap, in `copilot_usage`) before calling the AI.
   `core.ts`/`handler.ts` are pure and Vitest-tested. Type-check `index.ts` with `deno check` outside the repo (the repo's
-  node_modules confuse Deno). Deploy only to ref `feczpxsemaaborpfgrhl`.
+  node_modules confuse Deno). Deploy only to the owner's own DevQuest project (see Supabase below).
   The client (`features/copilot/`) loads supabase-js lazily; it must never enter the main bundle.
   Copilot use sets `copilotUsed` → assisted. Assisted vs independent is tracked, never penalised. Boss prompts forbid solutions.
 - **Supabase:** DevQuest must use its **own dedicated Supabase project**. The existing "Team Grolify Project" is a production
   CRM and must never be touched by DevQuest work.
-  DevQuest's project: **`devquest`**, ref `feczpxsemaaborpfgrhl`, ap-southeast-1, Free plan (created 2026-12-16).
-  Only ever target this ref. The owner wants $0 spend: stay on free tiers (Supabase Free, a free-tier LLM).
+  DevQuest belongs to its owner (Kritika), whose **own Supabase account** is separate from the Grolify Skill Hub account.
+  The Supabase connector in this Claude workspace is logged into the *Grolify Skill Hub* account, so **never create or change
+  DevQuest resources through it**. A `devquest` project (ref `feczpxsemaaborpfgrhl`) was created there by mistake on
+  2026-12-16 and paused at the owner's request. Don't restore or use it. The owner may ask the Grolify owner to delete it.
+  DevQuest's real project is created in Kritika's account (ref recorded here once known). Deployment to it is done by the
+  owner in her dashboard (SQL Editor + Edge Functions editor) or with the Supabase CLI on her machine.
+  The owner wants $0 spend: stay on free tiers (Supabase Free, a free-tier LLM).
 
 ## Design system (Neon Cyberpunk RPG)
 Tokens live in `src/index.css` under `@theme`. Never hardcode hex values in components; use the token classes.

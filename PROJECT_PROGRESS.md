@@ -1,7 +1,10 @@
 # DevQuest: project progress
 
 **Current phase:** Phase 5 (DEVQUEST COPILOT): ✅ built and verified with mocks, 2026-12-16. It goes live once the owner
-adds a free AI key and enables anonymous sign-ins (see TODO "Blocked on the owner").
+moves it to her own Supabase project, adds a free AI key and enables anonymous sign-ins (see TODO "Blocked on the owner").
+**Correction (2026-12-16):** the first `devquest` Supabase project was created in the Grolify Skill Hub account, which isn't the
+owner's account, because that is where this workspace's Supabase connector is logged in. It was paused, and the database
+migration and function will be re-created in the owner's own project from `supabase/`.
 **Next phase:** Phase 6 (Cyber Defense HQ)
 
 ## Phase 0: Project audit (2026-12-15)

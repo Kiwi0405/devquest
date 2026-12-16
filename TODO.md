@@ -1,9 +1,12 @@
 # DevQuest TODO
 
 ## Blocked on the owner
-- [x] Dedicated Supabase project created: `devquest` (ref `feczpxsemaaborpfgrhl`, Free plan). Never touch "Team Grolify Project".
-- [ ] Create a **free-tier AI key** for Copilot at aistudio.google.com (Gemini), or console.groq.com (Groq). Save it in the
-      `devquest` project: Edge Functions → Secrets → `GEMINI_API_KEY` (or `GROQ_API_KEY`). Never paste it in chat or the frontend.
+- [ ] Create the `devquest` project in **your own** Supabase account (Free plan), then share its Project URL and publishable key.
+- [ ] Run the Copilot SQL in SQL Editor and deploy the `copilot` function from the dashboard (Claude prepares both files).
+- [x] The `devquest` project created by mistake in the Grolify Skill Hub account (ref `feczpxsemaaborpfgrhl`) was paused, 2026-12-16.
+      Only the Grolify owner can delete it permanently (Project Settings → General → Delete project).
+- [ ] Create a **free-tier AI key** for Copilot at aistudio.google.com (Gemini), or console.groq.com (Groq). Save it in
+      your own `devquest` project: Edge Functions → Secrets → `GEMINI_API_KEY` (or `GROQ_API_KEY`). Never paste it in chat or the frontend.
       No paid plans, and no billing account on the Google project.
 - [ ] Enable guest sign-in for Copilot: Supabase `devquest` → Authentication → Sign In / Providers → **Allow anonymous sign-ins**.
 - [ ] When deploying (Phase 9): set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel (both public).

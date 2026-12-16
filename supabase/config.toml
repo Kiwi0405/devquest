@@ -1,4 +1,4 @@
-# Only the settings DevQuest relies on. Project: devquest (feczpxsemaaborpfgrhl), never the Grolify CRM project.
+# Only the settings DevQuest relies on. Applies to the owner's own devquest project, never the Grolify Skill Hub account.
 project_id = "devquest"
 
 [functions.copilot]
