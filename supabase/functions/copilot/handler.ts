@@ -1,5 +1,5 @@
 import {
-  buildPrompt, deltaFrom, inputSize, providerFromEnv, providerRequest, sseParser, upstreamMessage, validateRequest,
+  buildPrompt, deltaFrom, inputSize, providerFromEnv, providerRequest, RETRYABLE_STATUS, sseParser, upstreamMessage, validateRequest,
 } from './core.ts'
 
 /** Everything the handler needs from the outside world, injected so it can be tested without Deno or the network. */
@@ -21,7 +21,8 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 const MAX_BODY_BYTES = 256_000
-const UPSTREAM_TIMEOUT_MS = 45_000
+/** How long one model may take to start answering before the next model is tried. */
+const ATTEMPT_TIMEOUT_MS = 20_000
 
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
@@ -69,18 +70,34 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   }
   const slotId = slot.id
 
-  const { url, init } = providerRequest(provider, buildPrompt(request))
-  let upstream: Response
-  try {
-    upstream = await deps.fetch(url, { ...init, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) })
-  } catch {
-    await deps.finish(slotId, 'error', 0).catch(() => {})
-    return json(502, { error: 'upstream', message: "Copilot couldn't reach the AI service. Try again in a moment." })
+  // Try each model in turn: free tiers are often briefly overloaded or rate-limited for one model but not another.
+  // The timeout covers only the wait for the answer to start; once it streams, it may take as long as it needs.
+  const prompt = buildPrompt(request)
+  let upstream: (Response & { body: ReadableStream<Uint8Array> }) | null = null
+  let lastStatus: number | undefined
+  for (const model of provider.models) {
+    const { url, init } = providerRequest({ ...provider, model }, prompt)
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), ATTEMPT_TIMEOUT_MS)
+    let res: Response
+    try {
+      res = await deps.fetch(url, { ...init, signal: ctrl.signal })
+    } catch {
+      lastStatus = undefined // unreachable or too slow: try the next model
+      continue
+    } finally {
+      clearTimeout(timer)
+    }
+    if (res.ok && res.body) { upstream = res as Response & { body: ReadableStream<Uint8Array> }; break }
+    await res.body?.cancel().catch(() => {})
+    lastStatus = res.status
+    if (!RETRYABLE_STATUS.has(res.status)) break // e.g. a rejected key: another model won't help
   }
-  if (!upstream.ok || !upstream.body) {
-    await upstream.body?.cancel().catch(() => {})
+  if (!upstream) {
     await deps.finish(slotId, 'error', 0).catch(() => {})
-    return json(502, { error: 'upstream', status: upstream.status, message: upstreamMessage(upstream.status) })
+    return lastStatus === undefined
+      ? json(502, { error: 'upstream', message: "Copilot couldn't reach the AI service. Try again in a moment." })
+      : json(502, { error: 'upstream', status: lastStatus, message: upstreamMessage(lastStatus) })
   }
 
   // re-stream the provider's SSE as DevQuest's own, provider-independent events

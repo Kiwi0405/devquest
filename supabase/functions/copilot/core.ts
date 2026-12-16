@@ -164,7 +164,19 @@ export function buildPrompt(req: CopilotRequest): { system: string; turns: ChatM
 // ───────────── providers ─────────────
 
 export type ProviderId = 'gemini' | 'groq'
-export interface ProviderConfig { id: ProviderId; model: string; apiKey: string }
+export interface ProviderConfig {
+  id: ProviderId
+  /** The model tried first. */
+  model: string
+  /** Models to try in order when one is overloaded, rate-limited, missing or slow (starts with `model`). */
+  models: string[]
+  apiKey: string
+}
+
+/** Upstream statuses worth retrying on the next model: missing model, timeouts, rate limits, overload. */
+export const RETRYABLE_STATUS = new Set([404, 408, 429, 500, 502, 503, 504])
+
+const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))]
 
 /** Picks the provider from secrets. Returns null when no key is configured yet. */
 export function providerFromEnv(get: (name: string) => string | undefined): ProviderConfig | null {
@@ -172,8 +184,15 @@ export function providerFromEnv(get: (name: string) => string | undefined): Prov
   const gemini = get('GEMINI_API_KEY')
   const groq = get('GROQ_API_KEY')
   const pick: ProviderId | null = wanted === 'groq' && groq ? 'groq' : wanted === 'gemini' && gemini ? 'gemini' : gemini ? 'gemini' : groq ? 'groq' : null
-  if (pick === 'gemini') return { id: 'gemini', apiKey: gemini!, model: get('GEMINI_MODEL') || 'gemini-flash-latest' } // Google's alias for the current Flash model
-  if (pick === 'groq') return { id: 'groq', apiKey: groq!, model: get('GROQ_MODEL') || 'llama-3.3-70b-versatile' }
+  if (pick === 'gemini') {
+    // Google's aliases always point at the current Flash / Flash-Lite models; Flash-Lite is the lighter fallback
+    const models = uniq([get('GEMINI_MODEL') ?? '', 'gemini-flash-latest', 'gemini-flash-lite-latest'])
+    return { id: 'gemini', apiKey: gemini!, model: models[0], models }
+  }
+  if (pick === 'groq') {
+    const models = uniq([get('GROQ_MODEL') ?? '', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'])
+    return { id: 'groq', apiKey: groq!, model: models[0], models }
+  }
   return null
 }
 

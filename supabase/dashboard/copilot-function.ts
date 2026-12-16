@@ -172,7 +172,19 @@ function buildPrompt(req: CopilotRequest): { system: string; turns: ChatMessage[
 // ───────────── providers ─────────────
 
 type ProviderId = 'gemini' | 'groq'
-interface ProviderConfig { id: ProviderId; model: string; apiKey: string }
+interface ProviderConfig {
+  id: ProviderId
+  /** The model tried first. */
+  model: string
+  /** Models to try in order when one is overloaded, rate-limited, missing or slow (starts with `model`). */
+  models: string[]
+  apiKey: string
+}
+
+/** Upstream statuses worth retrying on the next model: missing model, timeouts, rate limits, overload. */
+const RETRYABLE_STATUS = new Set([404, 408, 429, 500, 502, 503, 504])
+
+const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))]
 
 /** Picks the provider from secrets. Returns null when no key is configured yet. */
 function providerFromEnv(get: (name: string) => string | undefined): ProviderConfig | null {
@@ -180,8 +192,15 @@ function providerFromEnv(get: (name: string) => string | undefined): ProviderCon
   const gemini = get('GEMINI_API_KEY')
   const groq = get('GROQ_API_KEY')
   const pick: ProviderId | null = wanted === 'groq' && groq ? 'groq' : wanted === 'gemini' && gemini ? 'gemini' : gemini ? 'gemini' : groq ? 'groq' : null
-  if (pick === 'gemini') return { id: 'gemini', apiKey: gemini!, model: get('GEMINI_MODEL') || 'gemini-flash-latest' } // Google's alias for the current Flash model
-  if (pick === 'groq') return { id: 'groq', apiKey: groq!, model: get('GROQ_MODEL') || 'llama-3.3-70b-versatile' }
+  if (pick === 'gemini') {
+    // Google's aliases always point at the current Flash / Flash-Lite models; Flash-Lite is the lighter fallback
+    const models = uniq([get('GEMINI_MODEL') ?? '', 'gemini-flash-latest', 'gemini-flash-lite-latest'])
+    return { id: 'gemini', apiKey: gemini!, model: models[0], models }
+  }
+  if (pick === 'groq') {
+    const models = uniq([get('GROQ_MODEL') ?? '', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'])
+    return { id: 'groq', apiKey: groq!, model: models[0], models }
+  }
   return null
 }
 
@@ -279,7 +298,8 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 const MAX_BODY_BYTES = 256_000
-const UPSTREAM_TIMEOUT_MS = 45_000
+/** How long one model may take to start answering before the next model is tried. */
+const ATTEMPT_TIMEOUT_MS = 20_000
 
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
@@ -327,18 +347,34 @@ async function handle(req: Request, deps: Deps): Promise<Response> {
   }
   const slotId = slot.id
 
-  const { url, init } = providerRequest(provider, buildPrompt(request))
-  let upstream: Response
-  try {
-    upstream = await deps.fetch(url, { ...init, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) })
-  } catch {
-    await deps.finish(slotId, 'error', 0).catch(() => {})
-    return json(502, { error: 'upstream', message: "Copilot couldn't reach the AI service. Try again in a moment." })
+  // Try each model in turn: free tiers are often briefly overloaded or rate-limited for one model but not another.
+  // The timeout covers only the wait for the answer to start; once it streams, it may take as long as it needs.
+  const prompt = buildPrompt(request)
+  let upstream: (Response & { body: ReadableStream<Uint8Array> }) | null = null
+  let lastStatus: number | undefined
+  for (const model of provider.models) {
+    const { url, init } = providerRequest({ ...provider, model }, prompt)
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), ATTEMPT_TIMEOUT_MS)
+    let res: Response
+    try {
+      res = await deps.fetch(url, { ...init, signal: ctrl.signal })
+    } catch {
+      lastStatus = undefined // unreachable or too slow: try the next model
+      continue
+    } finally {
+      clearTimeout(timer)
+    }
+    if (res.ok && res.body) { upstream = res as Response & { body: ReadableStream<Uint8Array> }; break }
+    await res.body?.cancel().catch(() => {})
+    lastStatus = res.status
+    if (!RETRYABLE_STATUS.has(res.status)) break // e.g. a rejected key: another model won't help
   }
-  if (!upstream.ok || !upstream.body) {
-    await upstream.body?.cancel().catch(() => {})
+  if (!upstream) {
     await deps.finish(slotId, 'error', 0).catch(() => {})
-    return json(502, { error: 'upstream', status: upstream.status, message: upstreamMessage(upstream.status) })
+    return lastStatus === undefined
+      ? json(502, { error: 'upstream', message: "Copilot couldn't reach the AI service. Try again in a moment." })
+      : json(502, { error: 'upstream', status: lastStatus, message: upstreamMessage(lastStatus) })
   }
 
   // re-stream the provider's SSE as DevQuest's own, provider-independent events

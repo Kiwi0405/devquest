@@ -64,17 +64,18 @@ describe('providers', () => {
 
   it('picks a provider from the secrets that exist', () => {
     expect(providerFromEnv(env({}))).toBeNull()
-    expect(providerFromEnv(env({ GEMINI_API_KEY: 'g' }))).toMatchObject({ id: 'gemini', model: 'gemini-flash-latest' })
+    expect(providerFromEnv(env({ GEMINI_API_KEY: 'g' }))).toMatchObject({ id: 'gemini', model: 'gemini-flash-latest', models: ['gemini-flash-latest', 'gemini-flash-lite-latest'] })
+    expect(providerFromEnv(env({ GEMINI_API_KEY: 'g', GEMINI_MODEL: 'gemini-x' }))?.models).toEqual(['gemini-x', 'gemini-flash-latest', 'gemini-flash-lite-latest'])
     expect(providerFromEnv(env({ GROQ_API_KEY: 'q' }))).toMatchObject({ id: 'groq' })
     expect(providerFromEnv(env({ GEMINI_API_KEY: 'g', GROQ_API_KEY: 'q', COPILOT_PROVIDER: 'groq', GROQ_MODEL: 'm' }))).toMatchObject({ id: 'groq', model: 'm' })
   })
 
   it('sends the key in a header, never in the URL', () => {
     const prompt = { system: 's', turns: [{ role: 'user' as const, content: 'q' }] }
-    const g = providerRequest({ id: 'gemini', model: 'gemini-flash-latest', apiKey: 'SECRET' }, prompt)
+    const g = providerRequest({ id: 'gemini', model: 'gemini-flash-latest', models: [], apiKey: 'SECRET' }, prompt)
     expect(g.url).not.toContain('SECRET')
     expect((g.init.headers as Record<string, string>)['x-goog-api-key']).toBe('SECRET')
-    const q = providerRequest({ id: 'groq', model: 'm', apiKey: 'SECRET' }, prompt)
+    const q = providerRequest({ id: 'groq', model: 'm', models: [], apiKey: 'SECRET' }, prompt)
     expect(q.url).not.toContain('SECRET')
   })
 
@@ -172,12 +173,35 @@ describe('handle', () => {
     expect(finish).toHaveBeenCalledWith(7, 'ok', 'Check the selector.'.length)
   })
 
-  it('maps provider errors and frees the request', async () => {
-    const { deps, finish } = makeDeps({ fetch: (async () => new Response('quota', { status: 429 })) as unknown as typeof fetch })
+  it('maps provider errors and frees the request once every model has failed', async () => {
+    const fetch = vi.fn(async () => new Response('quota', { status: 429 }))
+    const { deps, finish } = makeDeps({ fetch: fetch as unknown as typeof globalThis.fetch })
     const res = await handle(post(base), deps)
     expect(res.status).toBe(502)
     expect((await res.json()).message).toContain('free AI quota')
+    expect(fetch).toHaveBeenCalledTimes(2) // flash, then flash-lite
     expect(finish).toHaveBeenCalledWith(7, 'error', 0)
+  })
+
+  it('falls back to the next model when one is overloaded, and stops on errors another model cannot fix', async () => {
+    const calls: string[] = []
+    const fallback = makeDeps({
+      fetch: (async (url: string) => {
+        calls.push(url)
+        return calls.length === 1 ? new Response('busy', { status: 503 }) : new Response(geminiStream([event('Lite answer')]), { status: 200 })
+      }) as unknown as typeof fetch,
+    })
+    const ev = await events(await handle(post(base), fallback.deps))
+    expect(calls[0]).toContain('/models/gemini-flash-latest:')
+    expect(calls[1]).toContain('/models/gemini-flash-lite-latest:')
+    expect(ev.filter((e) => e.type === 'delta').map((e) => e.text).join('')).toBe('Lite answer')
+    expect(fallback.finish).toHaveBeenCalledWith(7, 'ok', 'Lite answer'.length)
+
+    const badKey = vi.fn(async () => new Response('denied', { status: 403 }))
+    const denied = makeDeps({ fetch: badKey as unknown as typeof fetch })
+    const res = await handle(post(base), denied.deps)
+    expect((await res.json()).message).toContain('key was rejected')
+    expect(badKey).toHaveBeenCalledTimes(1)
   })
 
   it('handles a network failure and an empty answer', async () => {
