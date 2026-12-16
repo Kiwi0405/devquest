@@ -1,3 +1,4 @@
+import type { Files } from '@/curriculum/content'
 import type { DailyState } from '@/game/dailyQuests'
 import type { LedgerEntry } from '@/game/engine'
 
@@ -72,4 +73,25 @@ export interface PlayerRecords {
   daily: DailyState
   /** Newest first. */
   ledger: LedgerEntry[]
+}
+
+export const PROJECT_TEMPLATES = ['blank', 'dom', 'console', 'canvas'] as const
+export type ProjectTemplate = (typeof PROJECT_TEMPLATES)[number]
+
+/** A Code Arena project: the learner's own code, saved on this device (Phase 7: synced to the account). */
+export interface Project {
+  id: string
+  name: string
+  template: ProjectTemplate
+  files: Files
+  createdAt: string
+  updatedAt: string
+}
+
+export type ProjectSummary = Omit<Project, 'files'> & { /** Characters of code across all files. */ size: number }
+
+export interface NewProjectInput {
+  name: string
+  template: ProjectTemplate
+  files: Files
 }

@@ -22,10 +22,11 @@ src/
   design/         reusable UI primitives (Button, Panel, Chip, ProgressBar, Dialog, Logo, Starfield)
   features/       vertical slices: characters/, onboarding/, player/ (PlayerContext), worlds/ (WorldScene, WorldMap, mapLayout),
                   missions/ (player UI: editor, preview, quiz, hints), evaluator/ (sandboxed HTML/CSS checks),
-                  rewards/ (toasts, summaries), achievements/, activity/; later: arena/, copilot/, cyber/
+                  rewards/ (toasts, summaries), achievements/, activity/, runner/ (JS sandbox), editor/ (Monaco), arena/ (templates, project dialogs);
+                  later: copilot/, cyber/
   game/           pure game-engine logic: levels/ranks, progress (unlocks, mission order), achievements, daily quests,
                   engine.ts (applyEvent → new state + rewards). No React, no I/O. Must be unit-tested.
-  curriculum/     worlds.ts (outlines) + content.ts types + forest/* step content (lessons, quizzes, code steps with checks,
+  curriculum/     worlds.ts (outlines) + content.ts types + forest/*, city/* step content (lessons, quizzes, code steps with checks,
                   hints, solutions) + missionContent.ts registry. Phase 7 adds a SQL seed generator from it.
   data/           Repository interface + implementations. UI never touches storage directly.
   lib/            small helpers (cn, validation, time)
@@ -42,7 +43,11 @@ src/
 - **HTML/CSS evaluation (Phase 3):** offscreen iframe `sandbox="allow-same-origin"` WITHOUT `allow-scripts` + CSP
   (`features/evaluator/document.ts`). Never add allow-scripts to that frame: same-origin + scripts would escape the sandbox.
 - **Code execution (Phase 4):** user code runs only in a browser `<iframe sandbox="allow-scripts">` (no `allow-same-origin`) via
-  `srcdoc`, talking to the app via `postMessage`. Never run user code on the app server.
+  `srcdoc`, talking to the app via `postMessage`. Never run user code on the app server. Implementation: `features/runner/`
+  (`document.ts` builds the page + RUNNER_CSP, `runtime.js` = console/loop guard/storage/City API mock/test harness,
+  `protocol.ts` validates messages by source + nonce, `evaluateStep.ts` runs a step's checks). JS checks are `check.test(...)`;
+  use `{ storage }` / `{ before: 'api.failNext(500)' }` for setups that need a fresh page.
+- **Editor:** `features/editor/SmartEditor` = lazy Monaco on desktop, textarea `CodeEditor` on touch. Monaco must never enter the main bundle.
 - **AI (Phase 5):** browser → Supabase Edge Function → LLM API with streaming. API keys live only in Edge Function secrets.
   Per-user rate limits and usage records in the DB. Assisted vs independent completion is tracked, never penalised.
 - **Supabase:** DevQuest must use its **own dedicated Supabase project**. The existing "Team Grolify Project" is a production

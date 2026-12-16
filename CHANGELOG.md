@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — 2026-12-16 · Phase 4: Code Arena + JavaScript City
+- JavaScript runs in an isolated, offline sandbox (`allow-scripts` only, CSP, nonce'd messages) with a live console,
+  script.js line numbers, an infinite-loop guard and a practice City API behind `fetch`.
+- Monaco (VS Code's editor) on desktop: lazy-loaded, themed, Emmet `!` boilerplate, Ctrl/Cmd+Enter to run, error squiggles.
+- JavaScript City is playable: 15 missions and the Rogue Signal boss, all checked by automated in-sandbox tests.
+- Code Arena: autosaved scratchpad, 4 templates, auto-run toggle, save as project. My Projects: create, rename, duplicate, delete.
+
 ## 0.3.2 — 2026-12-16 · Illustrated character portraits
 - All ten characters now use the owner's illustrated, painted neon-city portraits (`public/characters/*.webp`, 1024², ~50 KB each).
 - Image portraits get the same pink→purple→cyan neon ring, zoomed face crops for rings and HUD icons, and rank-tier

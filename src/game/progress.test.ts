@@ -67,7 +67,7 @@ describe('world stats and next step', () => {
     expect(missionState(forest, forestMissions[1].id, p)).toBe('available')
   })
   it('reports unauthored chapters as next step without a mission', () => {
-    expect(nextStep(WORLDS[1], empty())).toEqual({ chapter: WORLDS[1].chapters[0], mission: null })
-    expect(bossAvailable(WORLDS[1], empty())).toBe(false)
+    expect(nextStep(WORLDS[2], empty())).toEqual({ chapter: WORLDS[2].chapters[0], mission: null })
+    expect(bossAvailable(WORLDS[2], empty())).toBe(false)
   })
 })

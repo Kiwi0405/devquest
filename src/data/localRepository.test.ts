@@ -78,4 +78,53 @@ describe('LocalRepository', () => {
       await expect(repo.recordEvent(done('forest-roots-2'))).resolves.toBeDefined()
     })
   })
+
+  describe('projects', () => {
+    const files = { html: '<h1>Hi</h1>', css: 'h1 { color: red; }', js: 'console.log(1)' }
+
+    it('creates, lists, updates, duplicates and deletes projects', async () => {
+      const a = await repo.createProject({ name: '  My   Board ', template: 'dom', files })
+      expect(a).toMatchObject({ name: 'My Board', template: 'dom', files })
+      const b = await repo.createProject({ name: 'Second', template: 'console', files: { html: '', css: '' } })
+      expect(b.files.js).toBe('')
+      await new Promise((r) => setTimeout(r, 5))
+      const updated = await repo.updateProject(a.id, { name: 'Renamed', files: { ...files, js: 'console.log(2)' } })
+      expect(updated.name).toBe('Renamed')
+      const list = await repo.listProjects()
+      expect(list.map((p) => p.id)).toEqual([a.id, b.id]) // most recently updated first
+      expect(list[0]).not.toHaveProperty('files')
+      expect(list[0].size).toBe(files.html.length + files.css.length + 'console.log(2)'.length)
+      const copy = await repo.duplicateProject(a.id)
+      expect(copy).toMatchObject({ name: 'Renamed (copy)', files: updated.files })
+      expect(copy.id).not.toBe(a.id)
+      await repo.deleteProject(a.id)
+      expect(await repo.getProject(a.id)).toBeNull()
+      expect((await repo.listProjects()).length).toBe(2)
+    })
+
+    it('validates names, templates, sizes and ids', async () => {
+      await expect(repo.createProject({ name: '   ', template: 'blank', files })).rejects.toThrow('name')
+      await expect(repo.createProject({ name: 'x'.repeat(61), template: 'blank', files })).rejects.toThrow('60')
+      await expect(repo.createProject({ name: 'Ok', template: 'nope' as never, files })).rejects.toThrow('template')
+      await expect(repo.createProject({ name: 'Big', template: 'blank', files: { html: 'x'.repeat(200_001), css: '' } })).rejects.toThrow('characters')
+      await expect(repo.createProject({ name: 'Bad', template: 'blank', files: { html: 1, css: '' } as never })).rejects.toThrow('not valid')
+      await expect(repo.updateProject('missing', { name: 'x' })).rejects.toThrow('no longer exists')
+      await expect(repo.deleteProject('missing')).rejects.toThrow('no longer exists')
+    })
+
+    it('caps the number of projects', async () => {
+      for (let i = 0; i < 50; i++) await repo.createProject({ name: `P${i}`, template: 'blank', files })
+      await expect(repo.createProject({ name: 'One more', template: 'blank', files })).rejects.toThrow('up to 50')
+    })
+
+    it('survives corrupted storage and is cleared by resetAll', async () => {
+      localStorage.setItem('devquest:projects:v1', '{broken')
+      expect(await repo.listProjects()).toEqual([])
+      localStorage.setItem('devquest:projects:v1', JSON.stringify([{ id: 1 }, null]))
+      expect(await repo.listProjects()).toEqual([])
+      await repo.createProject({ name: 'Keep', template: 'blank', files })
+      await repo.resetAll()
+      expect(await repo.listProjects()).toEqual([])
+    })
+  })
 })

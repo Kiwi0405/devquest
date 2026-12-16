@@ -1,7 +1,7 @@
 # DevQuest: project progress
 
-**Current phase:** Phase 3 (Curriculum & Game Engine): ✅ complete and verified, 2026-12-15
-**Next phase:** Phase 4 (Code Arena)
+**Current phase:** Phase 4 (Code Arena + JavaScript City): ✅ complete and verified, 2026-12-16
+**Next phase:** Phase 5 (DEVQUEST COPILOT), blocked on the owner choosing an LLM provider/key
 
 ## Phase 0: Project audit (2026-12-15)
 **Findings**
@@ -160,11 +160,50 @@ Changes:
 - The editor is a textarea (no syntax highlighting or autocomplete); Monaco arrives with the Code Arena in Phase 4.
 - Coins have nothing to buy yet: the cosmetic shop is planned alongside character evolutions.
 
-## Exact next steps (Phase 4: Code Arena)
-1. Monaco editor (lazy-loaded) with the code theme tokens, multi-file projects (HTML/CSS/JS).
-2. JS sandbox runner: `<iframe sandbox="allow-scripts">` (no allow-same-origin) + postMessage bridge, console capture,
-   timeouts / infinite-loop guard, error overlay.
-3. Test harness for JS missions (assertions run inside the sandbox, results posted back).
-4. Swap the mission editor to Monaco on desktop (keep the textarea fallback on small phones).
-5. My Projects: save/load/rename/delete projects via the repository.
-6. Then write JavaScript City missions + boss using the new JS checks.
+## Phase 4: Code Arena + JavaScript City ✅ (2026-12-16)
+**Built**
+- **Script sandbox** (`features/runner/`): learner JS runs only in `<iframe sandbox="allow-scripts">` via `srcdoc`
+  (opaque origin, no `allow-same-origin`) with a CSP that blocks all network. It talks to the app only via `postMessage`,
+  tagged with a per-run nonce and validated by `readMessage` (source window, nonce, size limits).
+  - The runtime is injected first: console capture (safe value inspector, 500-message cap), errors mapped to `script.js` lines,
+    an infinite-loop guard (acorn inserts `__dqGuard()` into every loop, which throws after 2 s), an in-memory
+    local/sessionStorage, and an offline, deterministic **City API** mock behind `fetch` (`/api/lines`, `/api/lines/:id`,
+    `/api/status`, `/api/alerts`, POST `/api/reports`; tests can `failNext`/`dropNext`). XHR is disabled.
+  - Test harness: `test` checks run after the page loads, sequentially, 3 s each, with helpers (expect, $, click, input,
+    submit, until, logs, api, storage). Checks with seeded `storage` or a `before` script get their own page; up to 3 pages run at once.
+  - Syntax errors are reported with a line and column before the page runs.
+- **Monaco editor** (self-hosted, lazy chunk, workers bundled, `devquest` theme from tokens, Emmet `!` snippet, Ctrl/Cmd+Enter
+  runs, error markers). Used on desktop (fine pointer, ≥768px); phones keep the lightweight textarea editor.
+- **JavaScript missions**: the content model gained `js` files and `test` checks. The mission workspace shows a script.js tab, a
+  running preview and a console; a run asked for mid-check is queued and re-run with the latest code.
+- **JavaScript City**: 15 missions across 7 chapters (variables, coercion, operators, conditions, loops, functions, closures,
+  array methods, reduce/immutability, DOM, events, delegation, promises/fetch, error/retry states, localStorage/JSON) and the
+  **Rogue Signal** boss: a transit board app with fetch, rendering, filtering, persisted favourites, details, and error/retry, with 20 checks.
+- **Code Arena** (`/arena`): an autosaved scratchpad with 4 templates (blank, DOM starter, console playground, canvas sketch),
+  Run, an auto-run toggle, and Save as project. `/arena/:id` edits a saved project (autosave, rename, duplicate).
+- **My Projects** (`/projects`): list, open, create from a template, rename, duplicate, and delete with confirmation, plus
+  loading/empty/error states. Repository methods validate names (1–60 chars), templates, file shapes, size (200k chars) and a 50-project cap.
+- The HTML/CSS evaluator now strips `<script>` elements (they never ran there anyway).
+
+**Verified**
+- `npm test`: 80/80 (runner guard/document/protocol, repository projects incl. corrupt storage + caps, content shape).
+  Typecheck, lint (no new warnings) and build are clean. `npm audit`: 0 vulnerabilities (dompurify override for Monaco).
+- `/__verify`: 34 exercises, all solutions pass, every starter fails at least one check (incl. boss:city 20/20, starter 1/20).
+- Browser scenarios: sandbox isolation (parent document, cookies, origin `null`, XHR), loop guard, runtime/syntax error lines,
+  mock API failure modes, storage seeding. Mission e2e: a City mission solved in Monaco with Ctrl+Enter, all checks pass.
+  The full Forest playthrough still passes on desktop with Monaco.
+  Arena/Projects e2e: template switch, save-as with validation, autosave + reload, auto-run toggle, rename, duplicate,
+  delete, missing project, canvas template; iPhone 13 uses the textarea editor and the preview runs.
+  No requests leave localhost, and there are no console errors.
+- Main bundle +7 KB vs Phase 3 (outlines/routes only); Monaco (≈1 MB gzip) and mission content stay in lazy chunks.
+
+**Known limitations**
+- Checks run in the learner's browser, so a determined user could fake results until Phase 7 re-verifies server-side.
+- Monaco is not used on touch devices (the textarea is used instead); a better mobile editor is planned in Phase 8.
+- Projects are device-local until Phase 7.
+
+## Exact next steps (Phase 5: DEVQUEST COPILOT)
+Blocked on the owner: choose the LLM provider and create a **dedicated** Supabase project (never "Team Grolify Project").
+1. Supabase Edge Function `copilot` that streams from the LLM. The key lives only in function secrets, with per-user rate limits.
+2. Copilot panel in Mission/Arena: explain, debug (uses console errors + failing checks), review, progressive hints.
+3. Track assisted vs independent completion (already modelled in the engine); bosses: hints only, never solutions.

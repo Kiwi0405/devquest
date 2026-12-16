@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BOSS_CONTENT, MISSION_CONTENT } from '@/curriculum/missionContent'
 import type { Check, Files } from '@/curriculum/content'
-import { evaluateFiles } from '@/features/evaluator/sandbox'
+import { evaluateStep } from '@/features/runner/evaluateStep'
 
 interface Row {
   id: string
@@ -27,8 +27,8 @@ export function VerifyPage() {
     for (const b of BOSS_CONTENT.values()) jobs.push({ id: `boss:${b.worldId}`, checks: b.checks, starter: b.starter, solution: b.referenceSolution })
     ;(async () => {
       for (const j of jobs) {
-        const sol = await evaluateFiles(j.checks, j.solution)
-        const start = await evaluateFiles(j.checks, j.starter)
+        const sol = await evaluateStep(j.checks, j.solution)
+        const start = await evaluateStep(j.checks, j.starter)
         if (!alive) return
         const row: Row = {
           id: j.id, total: sol.total, solutionPassed: sol.passed, starterPassed: start.passed,

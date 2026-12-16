@@ -2,6 +2,7 @@ import { Wrench } from 'lucide-react'
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import type { Files } from '@/curriculum/content'
 import { cn } from '@/lib/cn'
+import { FILE_NAMES } from './fileNames'
 import { BOILERPLATE_LINES, expandBoilerplate, findAbbreviation } from './emmet'
 
 type Tab = keyof Files
@@ -32,7 +33,7 @@ export function CodeEditor({ files, onChange, tabs = ['html', 'css'], className,
   const gutter = useRef<HTMLDivElement>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const id = useId()
-  const value = files[tab]
+  const value = files[tab] ?? ''
   const lines = value.split('\n').length
 
   const abbr = tab === 'html' && focused ? findAbbreviation(value, caret) : null
@@ -120,7 +121,7 @@ export function CodeEditor({ files, onChange, tabs = ['html', 'css'], className,
               tab === t ? 'border-line-strong bg-surface text-ink' : 'border-transparent text-dim hover:text-ink',
             )}
           >
-            {t === 'html' ? 'index.html' : 'styles.css'}
+            {FILE_NAMES[t]}
           </button>
         ))}
         <span className="ml-auto hidden pb-1.5 truncate whitespace-nowrap font-mono text-[10px] text-faint sm:inline" title="Type ! then Tab for the HTML5 boilerplate. Press Esc then Tab to leave the editor.">{tab === 'html' ? '! Tab: boilerplate · ' : ''}Esc Tab: exit</span>
@@ -132,7 +133,7 @@ export function CodeEditor({ files, onChange, tabs = ['html', 'css'], className,
         <div className="relative min-w-0 flex-1">
           <textarea
             ref={area}
-            aria-label={`${label}: ${tab === 'html' ? 'index.html' : 'styles.css'}`}
+            aria-label={`${label}: ${FILE_NAMES[tab]}`}
             aria-describedby={suggest ? `${id}-suggest` : undefined}
             value={value}
             onChange={(e) => { onChange({ ...files, [tab]: e.target.value }); setCaret(e.target.selectionStart); setDismissedAt(null) }}

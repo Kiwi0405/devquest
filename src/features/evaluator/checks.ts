@@ -107,12 +107,12 @@ export async function runCheck(check: Check, files: Files, render: Render): Prom
   if (check.type === 'source') {
     let found: boolean
     try {
-      found = regex(check.pattern, check.flags ?? 'i').test(check.file === 'html' ? files.html : files.css)
+      found = regex(check.pattern, check.flags ?? 'i').test(check.file === 'html' ? files.html : check.file === 'css' ? files.css : files.js ?? '')
     } catch {
       return fail('This check is misconfigured.')
     }
-    if (check.negate) return found ? fail(`Your ${check.file.toUpperCase()} still contains something this check forbids.`) : pass()
-    return found ? pass() : fail(`Not found in your ${check.file.toUpperCase()} yet.`)
+    if (check.negate) return found ? fail(`Your ${check.file === 'js' ? 'JavaScript' : check.file.toUpperCase()} still contains something this check forbids.`) : pass()
+    return found ? pass() : fail(`Not found in your ${check.file === 'js' ? 'JavaScript' : check.file.toUpperCase()} yet.`)
   }
 
   if (check.type === 'responsive') {
@@ -217,6 +217,9 @@ export async function runCheck(check: Check, files: Files, render: Render): Prom
       const overflow = root.scrollWidth - root.clientWidth
       return overflow <= 1 ? pass() : fail(`The page is ${Math.round(overflow)}px wider than the ${check.viewport ?? DEFAULT_VIEWPORT}px screen.`)
     }
+
+    case 'test':
+      return fail('This check runs in the JavaScript sandbox.')
   }
 }
 

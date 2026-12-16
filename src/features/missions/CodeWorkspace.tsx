@@ -4,16 +4,19 @@ import type { Check, Files } from '@/curriculum/content'
 import { Button } from '@/design/components/Button'
 import { Dialog } from '@/design/components/Dialog'
 import type { Evaluation } from '@/features/evaluator/checks'
-import { evaluateFiles } from '@/features/evaluator/sandbox'
+import type { EditorMarker } from '@/features/editor/MonacoEditor'
+import { SmartEditor } from '@/features/editor/SmartEditor'
+import { evaluateStep } from '@/features/runner/evaluateStep'
+import { RunnerPreview } from '@/features/runner/RunnerPreview'
 import { useRepository } from '@/features/player/PlayerContext'
 import { cn } from '@/lib/cn'
-import { CodeEditor } from './CodeEditor'
 import { LivePreview } from './LivePreview'
 import { ObjectivesList } from './ObjectivesList'
 
 /**
  * Editor + live preview + automated objectives. Used by mission code steps and boss battles.
- * Code is evaluated in a script-free sandbox (see features/evaluator).
+ * HTML/CSS checks run in a script-free sandbox (features/evaluator); steps with script.js run their page and
+ * JavaScript tests in the script sandbox (features/runner).
  */
 export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvaluated, runLabel = 'Run checks', runIcon, objectivesTitle = 'Objectives', className }: {
   draftKey: string
@@ -35,7 +38,14 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
   const [runError, setRunError] = useState<string | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
   const [saveNote, setSaveNote] = useState('')
+  const [markers, setMarkers] = useState<EditorMarker[]>([])
+  const [runToken, setRunToken] = useState(0)
   const dirty = useRef(false)
+  /** A run asked for while checks were still running: repeat once they finish, with the latest code. */
+  const rerun = useRef(false)
+  const latestFiles = useRef(files)
+  useEffect(() => { latestFiles.current = files })
+  const isJs = starter.js !== undefined
 
   useEffect(() => {
     let alive = true
@@ -60,21 +70,35 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
     setFiles(next)
   }
 
+  const busy = useRef(false)
   async function run() {
+    if (busy.current) { rerun.current = true; return }
+    busy.current = true
     setRunning(true)
     setRunError(null)
     try {
-      const ev = await evaluateFiles(checks, files)
-      setEvaluation(ev)
-      onEvaluated(ev, files)
+      do {
+        rerun.current = false
+        const snapshot = latestFiles.current
+        const ev = await evaluateStep(checks, snapshot)
+        if (rerun.current) continue // the code changed mid-run: this result is already stale
+        setEvaluation(ev)
+        if (isJs) setRunToken((n) => n + 1)
+        onEvaluated(ev, snapshot)
+      } while (rerun.current)
     } catch (e) {
       setRunError(e instanceof Error ? e.message : 'The checks could not run.')
     } finally {
+      busy.current = false
       setRunning(false)
     }
   }
 
-  const tabs: (keyof Files)[] = starter.css || /styles\.css/.test(files.html) || files.css ? ['html', 'css'] : ['html']
+  const tabs: (keyof Files)[] = [
+    ...(starter.html || files.html || !isJs ? ['html' as const] : []),
+    ...(starter.css || /styles\.css/.test(files.html) || files.css ? ['css' as const] : []),
+    ...(isJs ? ['js' as const] : []),
+  ]
 
   return (
     <div className={cn('grid gap-4 lg:grid-cols-[minmax(300px,380px)_1fr]', className)}>
@@ -102,9 +126,11 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
           <Button variant="ghost" size="sm" icon={<RotateCcw size={15} />} onClick={() => setConfirmReset(true)}>Reset code</Button>
           <span className="ml-auto text-xs text-dim" aria-live="polite">{saveNote}</span>
         </div>
-        <div className="grid min-h-0 gap-3 xl:grid-cols-2">
-          <CodeEditor files={files} onChange={change} tabs={tabs} className="h-[380px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]" />
-          <LivePreview files={files} className="h-[380px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]" />
+        <div className={cn('grid min-h-0 gap-3', isJs ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : 'xl:grid-cols-2')}>
+          <SmartEditor files={files} onChange={change} tabs={tabs} markers={markers} onRun={run} className="h-[380px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]" />
+          {isJs
+            ? <RunnerPreview files={files} runToken={runToken} onMarkers={setMarkers} className="h-[420px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]" />
+            : <LivePreview files={files} className="h-[380px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]" />}
         </div>
       </div>
 

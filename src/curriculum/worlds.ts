@@ -67,13 +67,36 @@ export const WORLDS: readonly World[] = [
     story: 'The city runs on logic and light, but its systems are glitching. Learn JavaScript to control the signals, data and events that keep it alive.',
     accent: '#ff4fd8', accent2: '#985eff',
     chapters: [
-      ch('city-syntax', 'Syntax Streets', 'Values, variables and the language basics.', ['Variables & data types', 'Operators', 'Type coercion']),
-      ch('city-logic', 'Logic Junction', 'Decisions and repetition.', ['Conditions', 'Loops']),
-      ch('city-functions', 'Function Factory', 'Reusable logic and how scope works.', ['Functions', 'Scope', 'Closures']),
-      ch('city-data', 'Data District', 'Working with structured data and modern syntax.', ['Arrays & objects', 'Array methods', 'ES6+ (destructuring, spread, modules)']),
-      ch('city-dom', 'DOM Tower', 'Changing pages with code.', ['DOM manipulation', 'Events & listeners', 'Event delegation']),
-      ch('city-async', 'Async Avenue', 'Waiting well: timers, promises and the network.', ['Promises', 'Async/await', 'Fetch API', 'Error handling']),
-      ch('city-storage', 'Storage Vaults', 'Remembering things in the browser.', ['localStorage & sessionStorage', 'JSON']),
+      ch('city-syntax', 'Syntax Streets', 'Values, variables and the language basics.', ['Variables & data types', 'Operators', 'Type coercion'], [
+        m('city-syntax-1', 'Boot the Terminal', 'lesson', 'beginner', 50, 'A dead terminal blinks at the city gate. Give it a name, a population and a pulse.', ['Declare variables with const and let', 'Use strings, numbers and booleans', 'Log messages with template literals']),
+        m('city-syntax-2', 'Coercion Crossing', 'quiz', 'beginner', 50, 'At the crossing, values change type when you least expect it. Predict what the signals will say.', ['Predict + and - with mixed types', 'Prefer === over ==', 'Spot truthy and falsy values']),
+        m('city-syntax-3', 'Fare Calculator', 'challenge', 'beginner', 80, 'The transit gates overcharge every rider. Fix the fare maths before the riot.', ['Convert text to numbers explicitly', 'Calculate in whole cents', 'Format money for display']),
+      ]),
+      ch('city-logic', 'Logic Junction', 'Decisions and repetition.', ['Conditions', 'Loops'], [
+        m('city-logic-1', 'Signal Switch', 'lesson', 'beginner', 60, 'The junction\'s traffic lights are guessing. Teach them to decide.', ['Write if / else if / else chains', 'Order conditions so overrides come first', 'Return a safe default']),
+        m('city-logic-2', 'Endless Loop Alarm', 'debug', 'beginner', 90, 'The station announcer is stuck in a loop and the countdown never ends. Break the spell.', ['Fix an infinite loop', 'Fix an off-by-one error', 'Iterate with for…of']),
+      ]),
+      ch('city-functions', 'Function Factory', 'Reusable logic and how scope works.', ['Functions', 'Scope', 'Closures'], [
+        m('city-functions-1', 'Function Factory', 'lesson', 'beginner', 60, 'The factory\'s machines need instructions they can reuse. Package the logic.', ['Write functions that return values', 'Use arrow functions and default parameters', 'Compose small functions']),
+        m('city-functions-2', 'Closure Counter', 'challenge', 'intermediate', 100, 'Every turnstile shows the same number. Give each one a private memory.', ['Explain block scope', 'Create private state with a closure', 'Return an object of methods']),
+      ]),
+      ch('city-data', 'Data District', 'Working with structured data and modern syntax.', ['Arrays & objects', 'Array methods', 'ES6+ (destructuring, spread, modules)'], [
+        m('city-data-1', 'Departure Data', 'lesson', 'beginner', 60, 'The departures feed is raw data. Shape it into answers.', ['Read arrays of objects', 'Use map, filter, find and some', 'Destructure values']),
+        m('city-data-2', 'Ridership Report', 'challenge', 'intermediate', 110, 'City Hall wants numbers by morning, and the old report scrambles its own data.', ['Fold data with reduce', 'Sort a copy, not the original', 'Write a pure function']),
+      ]),
+      ch('city-dom', 'DOM Tower', 'Changing pages with code.', ['DOM manipulation', 'Events & listeners', 'Event delegation'], [
+        m('city-dom-1', 'Light the Tower', 'lesson', 'beginner', 60, 'The tower\'s board is dark. Build its lights from data.', ['Select elements', 'Create and append elements', 'Use textContent and classList safely']),
+        m('city-dom-2', 'Switchboard', 'challenge', 'intermediate', 110, 'The grid\'s switchboard is dead to the touch. Wire every control.', ['Handle click and submit events', 'Prevent the default form reload', 'Keep state and the page in sync']),
+        m('city-dom-3', 'Ghost Clicks', 'debug', 'intermediate', 100, 'The alert board ignores some clicks and every new alert. Exorcise the ghosts.', ['Explain event bubbling', 'Delegate events to a container', 'Use closest() to find the target']),
+      ]),
+      ch('city-async', 'Async Avenue', 'Waiting well: timers, promises and the network.', ['Promises', 'Async/await', 'Fetch API', 'Error handling'], [
+        m('city-async-1', 'Grid Status', 'lesson', 'intermediate', 70, 'The status panel waits forever. Teach it to wait properly.', ['Explain promises and the event loop', 'Use async/await with fetch', 'Read JSON responses']),
+        m('city-async-2', 'Signal Lost', 'debug', 'intermediate', 120, 'When the City API hiccups, the line monitor crashes. Make it bend, not break.', ['Check res.ok for HTTP errors', 'Catch network failures', 'Build loading, error and retry states']),
+      ]),
+      ch('city-storage', 'Storage Vaults', 'Remembering things in the browser.', ['localStorage & sessionStorage', 'JSON'], [
+        m('city-storage-1', 'Vault Keys', 'lesson', 'intermediate', 70, 'The vault forgets every visitor. Give it a memory.', ['Save and read localStorage', 'Convert between strings and values', 'Restore state on load']),
+        m('city-storage-2', 'Persistent Favourites', 'challenge', 'intermediate', 120, 'Riders star their favourite lines, and lose them on every reload.', ['Store arrays as JSON', 'Render the UI from state', 'Recover from corrupted storage']),
+      ]),
     ],
     boss: { id: 'city-boss', name: 'Rogue Signal', title: 'The City\'s Corrupted Core', xp: 600, description: 'A runaway process hijacking the city grid.', challenge: 'Build an interactive JavaScript application with DOM events, fetched data, error handling and persisted state.' },
   },

@@ -1,16 +1,18 @@
 import { isCharacterId } from '@/features/characters/characters'
-import { validateNickname } from '@/lib/validation'
+import { codeSize, MAX_PROJECT_CHARS, MAX_PROJECTS, PROJECT_NAME_MAX, validateNickname, validateProjectName } from '@/lib/validation'
 import type { Files } from '@/curriculum/content'
 import { WORLDS } from '@/curriculum/worlds'
 import { dailyFor, dayKey, type DailyState } from '@/game/dailyQuests'
 import { applyEvent, GameRuleError, locateMission, type GameEvent, type LedgerEntry, type Reward } from '@/game/engine'
 import { bossAvailable, isWorldUnlocked, missionState } from '@/game/progress'
 import { RepositoryError, type Repository } from './repository'
+import { PROJECT_TEMPLATES, type NewProjectInput, type Project, type ProjectSummary } from './types'
 import type { ActivityEvent, ActivityKind, NewProfileInput, PlayerProgress, PlayerNotification, PlayerProfile, PlayerRecords, PlayerSettings, ProfilePatch } from './types'
 
 const KEY = 'devquest:v1'
 const DRAFTS_KEY = 'devquest:drafts:v1'
 const MAX_DRAFT_CHARS = 100_000
+const PROJECTS_KEY = 'devquest:projects:v1'
 
 interface Store {
   version: 1
@@ -220,21 +222,94 @@ export class LocalRepository implements Repository {
 
   async getDraft(key: string) {
     const d = this.readDrafts()[key]
-    return d && typeof d.html === 'string' && typeof d.css === 'string' ? d : null
+    if (!d || typeof d.html !== 'string' || typeof d.css !== 'string') return null
+    return typeof d.js === 'string' ? { html: d.html, css: d.css, js: d.js } : { html: d.html, css: d.css }
   }
 
   async saveDraft(key: string, files: Files | null) {
     const drafts = this.readDrafts()
     if (files === null) delete drafts[key]
     else {
-      if (files.html.length + files.css.length > MAX_DRAFT_CHARS) throw new RepositoryError('This code is too large to save as a draft.')
-      drafts[key] = { html: files.html, css: files.css }
+      if (files.html.length + files.css.length + (files.js?.length ?? 0) > MAX_DRAFT_CHARS) throw new RepositoryError('This code is too large to save as a draft.')
+      drafts[key] = typeof files.js === 'string' ? { html: files.html, css: files.css, js: files.js } : { html: files.html, css: files.css }
     }
     try {
       this.storage.setItem(DRAFTS_KEY, JSON.stringify(drafts))
     } catch {
       throw new RepositoryError('Device storage is full, so the draft was not saved.')
     }
+  }
+
+  private readProjects(): Project[] {
+    try {
+      const parsed: unknown = JSON.parse(this.storage.getItem(PROJECTS_KEY) ?? '[]')
+      return Array.isArray(parsed) ? parsed.filter(isProject) : []
+    } catch {
+      return []
+    }
+  }
+
+  private writeProjects(projects: Project[]) {
+    try {
+      this.storage.setItem(PROJECTS_KEY, JSON.stringify(projects))
+    } catch {
+      throw new RepositoryError('Device storage is full, so the project was not saved.')
+    }
+  }
+
+  private findProject(projects: Project[], id: string): Project {
+    const project = projects.find((p) => p.id === id)
+    if (!project) throw new RepositoryError('That project no longer exists.')
+    return project
+  }
+
+  async listProjects(): Promise<ProjectSummary[]> {
+    return this.readProjects()
+      .map(({ files, ...meta }) => ({ ...meta, size: codeSize(files) }))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  }
+
+  async getProject(id: string) {
+    return this.readProjects().find((p) => p.id === id) ?? null
+  }
+
+  async createProject(input: NewProjectInput) {
+    const name = validateProjectName(input.name)
+    if (!name.ok) throw new RepositoryError(name.error)
+    if (!PROJECT_TEMPLATES.includes(input.template)) throw new RepositoryError('Unknown template.')
+    const files = cleanFiles(input.files)
+    const projects = this.readProjects()
+    if (projects.length >= MAX_PROJECTS) throw new RepositoryError(`You can keep up to ${MAX_PROJECTS} projects. Delete one to make room.`)
+    const now = new Date().toISOString()
+    const project: Project = { id: uuid(), name: name.value, template: input.template, files, createdAt: now, updatedAt: now }
+    this.writeProjects([...projects, project])
+    return project
+  }
+
+  async updateProject(id: string, patch: { name?: string; files?: Files }) {
+    const projects = this.readProjects()
+    const project = { ...this.findProject(projects, id) }
+    if (patch.name !== undefined) {
+      const name = validateProjectName(patch.name)
+      if (!name.ok) throw new RepositoryError(name.error)
+      project.name = name.value
+    }
+    if (patch.files !== undefined) project.files = cleanFiles(patch.files)
+    project.updatedAt = new Date().toISOString()
+    this.writeProjects(projects.map((p) => (p.id === id ? project : p)))
+    return project
+  }
+
+  async duplicateProject(id: string) {
+    const original = this.findProject(this.readProjects(), id)
+    const base = `${original.name} (copy)`
+    return this.createProject({ name: base.slice(0, PROJECT_NAME_MAX), template: original.template, files: original.files })
+  }
+
+  async deleteProject(id: string) {
+    const projects = this.readProjects()
+    this.findProject(projects, id)
+    this.writeProjects(projects.filter((p) => p.id !== id))
   }
 
   async getSettings() {
@@ -254,5 +329,22 @@ export class LocalRepository implements Repository {
   async resetAll() {
     this.storage.removeItem(KEY)
     this.storage.removeItem(DRAFTS_KEY)
+    this.storage.removeItem(PROJECTS_KEY)
   }
+}
+
+function cleanFiles(files: Files): Files {
+  if (!files || typeof files.html !== 'string' || typeof files.css !== 'string' || (files.js !== undefined && typeof files.js !== 'string')) {
+    throw new RepositoryError('Those files are not valid.')
+  }
+  const clean = { html: files.html, css: files.css, js: files.js ?? '' }
+  if (codeSize(clean) > MAX_PROJECT_CHARS) throw new RepositoryError(`A project can hold up to ${MAX_PROJECT_CHARS.toLocaleString('en')} characters of code.`)
+  return clean
+}
+
+function isProject(v: unknown): v is Project {
+  if (!v || typeof v !== 'object') return false
+  const p = v as Project
+  return typeof p.id === 'string' && typeof p.name === 'string' && typeof p.createdAt === 'string' && typeof p.updatedAt === 'string'
+    && PROJECT_TEMPLATES.includes(p.template) && !!p.files && typeof p.files.html === 'string' && typeof p.files.css === 'string' && typeof p.files.js === 'string'
 }

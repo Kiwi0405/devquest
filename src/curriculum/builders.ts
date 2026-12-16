@@ -16,17 +16,20 @@ export const check = {
     ({ id, label, type: 'style', selector, prop, pattern, ...extra }),
   size: (id: string, label: string, selector: string, dimension: 'width' | 'height', px: number, tolerance = 1): Check =>
     ({ id, label, type: 'size', selector, dimension, px, tolerance }),
-  source: (id: string, label: string, file: 'html' | 'css', pattern: string, opts: { flags?: string; negate?: boolean } = {}): Check =>
+  source: (id: string, label: string, file: 'html' | 'css' | 'js', pattern: string, opts: { flags?: string; negate?: boolean } = {}): Check =>
     ({ id, label, type: 'source', file, pattern, ...opts }),
   labels: (label = 'Every form control has a label'): Check => ({ id: 'labels', label, type: 'labels' }),
   alt: (label = 'Every image has an alt attribute'): Check => ({ id: 'alt', label, type: 'alt' }),
   headings: (label = 'One h1 and no skipped heading levels'): Check => ({ id: 'headings', label, type: 'headings' }),
   contrast: (id: string, label: string, selector: string, min = 4.5): Check => ({ id, label, type: 'contrast', selector, min }),
   noOverflow: (label = 'No horizontal scrolling on a 375px phone', viewport = 375): Check => ({ id: `no-overflow-${viewport}`, label, type: 'no-overflow', viewport }),
+  /** JavaScript run in the script sandbox after the learner's code; passes unless it throws. */
+  test: (id: string, label: string, code: string, setup: { storage?: Record<string, string>; before?: string } = {}): Check =>
+    ({ id, label, type: 'test', code, ...setup }),
   responsive: (id: string, label: string, selector: string, props: string[]): Check => ({ id, label, type: 'responsive', selector, props }),
 }
 
-export const concept = (title: string, body: string, example?: { language: 'html' | 'css'; code: string }): Step =>
+export const concept = (title: string, body: string, example?: { language: 'html' | 'css' | 'js'; code: string }): Step =>
   ({ kind: 'concept', title, body, example })
 
 export const quiz = (title: string, questions: Question[], passRatio = 0.7): Step => ({ kind: 'quiz', title, passRatio, questions })
@@ -39,9 +42,13 @@ export const code = (s: {
   hints: [string, string, string]; solution: Partial<Files>; explanation: string
 }): Step => ({
   kind: 'code', title: s.title, instructions: s.instructions, checks: s.checks, hints: s.hints, explanation: s.explanation,
-  starter: { html: s.starter.html ?? '', css: s.starter.css ?? '' },
-  solution: { html: s.solution.html ?? '', css: s.solution.css ?? '' },
+  starter: withJs({ html: s.starter.html ?? '', css: s.starter.css ?? '' }, s.starter.js),
+  solution: withJs({ html: s.solution.html ?? '', css: s.solution.css ?? '' }, s.solution.js),
 })
+
+function withJs(files: Files, js: string | undefined): Files {
+  return js === undefined ? files : { ...files, js }
+}
 
 /** Wraps body markup in a standard document. `css` adds the stylesheet link. */
 export function page(title: string, body: string, opts: { css?: boolean; head?: string } = {}): string {

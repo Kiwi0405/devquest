@@ -31,16 +31,35 @@ export function assetDataUri(name: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
-export function buildDocument(files: Files): string {
-  const css = files.css.replace(/<\/style/gi, '<\\/style')
-  let html = files.html
-    .replace(/<meta\b[^>]*http-equiv=["']?refresh[^>]*>/gi, '') // no self-navigation
-    .replace(STYLESHEET_LINK, `<style data-devquest="styles.css">\n${css}\n</style>`)
-  html = html.replace(/(\bsrc=["'])(?:\.\/)?assets\/([a-z0-9-]+)\.svg(["'])/gi, (_m, pre: string, name: string, post: string) => `${pre}${assetDataUri(name.toLowerCase())}${post}`)
-  const guard = `<meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank">`
+/** Replaces the learner's `<link rel="stylesheet" href="styles.css">` with the CSS inline. */
+export function inlineStylesheet(html: string, css: string): string {
+  STYLESHEET_LINK.lastIndex = 0
+  return html.replace(STYLESHEET_LINK, () => `<style data-devquest="styles.css">\n${css.replace(/<\/style/gi, '<\\/style')}\n</style>`)
+}
+
+/** Swaps `assets/<name>.svg` image sources for offline placeholder illustrations. */
+export function inlineAssets(html: string): string {
+  return html.replace(/(\bsrc=["'])(?:\.\/)?assets\/([a-z0-9-]+)\.svg(["'])/gi, (_m, pre: string, name: string, post: string) => `${pre}${assetDataUri(name.toLowerCase())}${post}`)
+}
+
+/** Removes `<meta http-equiv="refresh">`, so a page can't navigate itself. */
+export function stripRefresh(html: string): string {
+  return html.replace(/<meta\b[^>]*http-equiv=["']?refresh[^>]*>/gi, '')
+}
+
+/** Inserts markup at the very start of the head (or document), before anything the learner wrote can run. */
+export function injectFirst(html: string, markup: string): string {
   const head = /<head\b[^>]*>/i.exec(html)
-  if (head) return html.slice(0, head.index + head[0].length) + guard + html.slice(head.index + head[0].length)
+  if (head) return html.slice(0, head.index + head[0].length) + markup + html.slice(head.index + head[0].length)
   const doctype = /^\s*<!doctype[^>]*>/i.exec(html)
-  if (doctype) return doctype[0] + guard + html.slice(doctype[0].length)
-  return guard + html
+  if (doctype) return doctype[0] + markup + html.slice(doctype[0].length)
+  return markup + html
+}
+
+/** Script elements never run in this frame; dropping them keeps them out of the DOM checks and the console. */
+const stripScripts = (html: string) => html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
+
+export function buildDocument(files: Files): string {
+  const html = inlineAssets(inlineStylesheet(stripRefresh(stripScripts(files.html)), files.css))
+  return injectFirst(html, `<meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank">`)
 }

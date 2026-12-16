@@ -3,7 +3,10 @@
  * learner actually works through live here, keyed by mission id.
  */
 
-/** An automated objective check run against the learner's HTML/CSS in a script-free sandbox. */
+/**
+ * An automated objective check. DOM/style checks render the learner's HTML/CSS in a script-free sandbox;
+ * `test` checks run JavaScript in the script sandbox (features/runner) after the learner's code.
+ */
 export type Check = {
   id: string
   /** What the learner sees in the objectives list. */
@@ -17,7 +20,14 @@ export type Check = {
   | { type: 'text'; selector: string; pattern: string }
   | { type: 'style'; selector: string; prop: string; pattern: string; negate?: boolean }
   | { type: 'size'; selector: string; dimension: 'width' | 'height'; px: number; tolerance?: number }
-  | { type: 'source'; file: 'html' | 'css'; pattern: string; flags?: string; negate?: boolean }
+  | { type: 'source'; file: 'html' | 'css' | 'js'; pattern: string; flags?: string; negate?: boolean }
+  /**
+   * JavaScript run in the script sandbox after the learner's code and the page's load event. It may be async and
+   * gets helpers (expect, $, $$, click, input, submit, wait, until, logs, api, storage). It passes unless it throws.
+   * `storage` seeds localStorage and `before` runs setup code (e.g. `api.failNext(500)`) before the learner's code;
+   * either gives the check its own fresh page.
+   */
+  | { type: 'test'; code: string; storage?: Record<string, string>; before?: string }
   | { type: 'labels' }
   | { type: 'alt' }
   | { type: 'headings' }
@@ -30,6 +40,8 @@ export type Check = {
 export interface Files {
   html: string
   css: string
+  /** script.js. Present in JavaScript missions and Code Arena projects. */
+  js?: string
 }
 
 export interface Question {
@@ -42,7 +54,7 @@ export interface Question {
 }
 
 export type Step =
-  | { kind: 'concept'; title: string; body: string; example?: { language: 'html' | 'css'; code: string } }
+  | { kind: 'concept'; title: string; body: string; example?: { language: 'html' | 'css' | 'js'; code: string } }
   | { kind: 'quiz'; title: string; passRatio: number; questions: Question[] }
   | {
       kind: 'code'

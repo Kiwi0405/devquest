@@ -53,6 +53,8 @@ const BossPage = lazy(() => import('@/pages/BossPage').then((m) => ({ default: m
 const AchievementsPage = lazy(() => import('@/pages/AchievementsPage').then((m) => ({ default: m.AchievementsPage })))
 const SkillTreePage = lazy(() => import('@/pages/SkillTreePage').then((m) => ({ default: m.SkillTreePage })))
 const VerifyPage = import.meta.env.DEV ? lazy(() => import('@/dev/VerifyPage').then((m) => ({ default: m.VerifyPage }))) : () => null
+const ArenaPage = lazy(() => import('@/pages/ArenaPage').then((m) => ({ default: m.ArenaPage })))
+const ProjectsPage = lazy(() => import('@/pages/ProjectsPage').then((m) => ({ default: m.ProjectsPage })))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 
 function PageLoader() {
@@ -64,7 +66,7 @@ function PageLoader() {
 }
 const page = (el: ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>
 
-const builtRoutes = new Set(['/', '/settings', '/map', '/profile', '/missions', '/achievements', '/skills'])
+const builtRoutes = new Set(['/', '/settings', '/map', '/profile', '/missions', '/achievements', '/skills', '/arena', '/projects'])
 
 // Hash routing for hosts that only serve a single file (the shareable preview build).
 const createRouter = import.meta.env.VITE_HASH_ROUTER === '1' ? createHashRouter : createBrowserRouter
@@ -86,6 +88,9 @@ const router = createRouter([
       { path: 'achievements', element: page(<AchievementsPage />) },
       { path: 'skills', element: page(<SkillTreePage />) },
       { path: 'profile', element: page(<ProfilePage />) },
+      { path: 'arena', element: page(<ArenaPage />) },
+      { path: 'arena/:projectId', element: page(<ArenaPage />) },
+      { path: 'projects', element: page(<ProjectsPage />) },
       ...NAV_ITEMS.filter((n) => !builtRoutes.has(n.to)).map((n) => ({ path: n.to.slice(1), element: <InDevelopmentPage item={n} /> })),
       { path: '*', element: <NotFoundPage /> },
     ],

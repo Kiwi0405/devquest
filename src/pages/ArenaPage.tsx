@@ -1,0 +1,194 @@
+import { AlertTriangle, ArrowLeft, Code2, Copy, FilePlus2, FolderGit2, Loader2, Pencil, Play, Save, Zap } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import type { Files } from '@/curriculum/content'
+import type { Project, ProjectTemplate } from '@/data/types'
+import { Button, ButtonLink } from '@/design/components/Button'
+import { Chip } from '@/design/components/Chip'
+import { Dialog } from '@/design/components/Dialog'
+import { Panel } from '@/design/components/Panel'
+import { NewProjectDialog, RenameProjectDialog } from '@/features/arena/ProjectDialogs'
+import { TEMPLATES, templateFor } from '@/features/arena/templates'
+import type { EditorMarker } from '@/features/editor/MonacoEditor'
+import { SmartEditor } from '@/features/editor/SmartEditor'
+import { useRepository } from '@/features/player/PlayerContext'
+import { RunnerPreview } from '@/features/runner/RunnerPreview'
+import { cn } from '@/lib/cn'
+
+const SCRATCH_KEY = 'arena:scratch'
+const ALL_TABS = ['html', 'css', 'js'] as const
+
+type Load = { status: 'loading' } | { status: 'missing' } | { status: 'error'; message: string } | { status: 'ready'; project: Project | null; files: Files }
+
+/**
+ * Code Arena: a free coding workspace. `/arena` is a scratchpad (autosaved as a draft); `/arena/:projectId`
+ * edits a saved project (autosaved to My Projects). Code runs only in the offline script sandbox.
+ */
+export function ArenaPage() {
+  const { projectId } = useParams()
+  const repo = useRepository()
+  const navigate = useNavigate()
+  const [load, setLoad] = useState<Load>({ status: 'loading' })
+  const [files, setFiles] = useState<Files>({ html: '', css: '', js: '' })
+  const [scratchTemplate, setScratchTemplate] = useState<ProjectTemplate>('dom')
+  const [autoRun, setAutoRun] = useState(true)
+  const [runToken, setRunToken] = useState(0)
+  const [markers, setMarkers] = useState<EditorMarker[]>([])
+  const [saveState, setSaveState] = useState<{ kind: 'idle' | 'saving' | 'saved' | 'error'; text?: string }>({ kind: 'idle' })
+  const [dialog, setDialog] = useState<'save' | 'template' | 'rename' | null>(null)
+  const [pendingTemplate, setPendingTemplate] = useState<ProjectTemplate | null>(null)
+  const dirty = useRef(false)
+
+  useEffect(() => {
+    let alive = true
+    dirty.current = false
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new route param starts a fresh load
+    setLoad({ status: 'loading' })
+    setSaveState({ kind: 'idle' })
+    const job = projectId
+      ? repo.getProject(projectId).then((p) => (p ? { project: p, files: p.files } : null))
+      : repo.getDraft(SCRATCH_KEY).then((d) => ({ project: null, files: d ? { ...d, js: d.js ?? '' } : templateFor('dom').files }))
+    job.then(
+      (r) => {
+        if (!alive) return
+        if (!r) return setLoad({ status: 'missing' })
+        setFiles(r.files)
+        setLoad({ status: 'ready', ...r })
+      },
+      (e: unknown) => alive && setLoad({ status: 'error', message: e instanceof Error ? e.message : 'Could not load the workspace.' }),
+    )
+    return () => { alive = false }
+  }, [repo, projectId])
+
+  const project = load.status === 'ready' ? load.project : null
+
+  // autosave: projects to My Projects, the scratchpad to a draft
+  useEffect(() => {
+    if (load.status !== 'ready' || !dirty.current) return
+    const t = window.setTimeout(() => {
+      setSaveState({ kind: 'saving' })
+      const save = project ? repo.updateProject(project.id, { files }) : repo.saveDraft(SCRATCH_KEY, files)
+      save.then(
+        () => setSaveState({ kind: 'saved', text: project ? 'Saved to My Projects' : 'Scratchpad saved on this device' }),
+        (e: unknown) => setSaveState({ kind: 'error', text: e instanceof Error ? e.message : 'Not saved.' }),
+      )
+    }, 700)
+    return () => window.clearTimeout(t)
+  }, [files, load.status, project, repo])
+
+  function change(next: Files) {
+    dirty.current = true
+    setFiles(next)
+  }
+
+  function applyTemplate(id: ProjectTemplate) {
+    setScratchTemplate(id)
+    change(templateFor(id).files)
+    setRunToken((n) => n + 1)
+    setPendingTemplate(null)
+    setDialog(null)
+  }
+
+  if (load.status === 'loading') {
+    return <div role="status" className="grid min-h-[50vh] place-items-center text-sm text-dim"><span className="flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Loading the arena…</span></div>
+  }
+  if (load.status === 'missing' || load.status === 'error') {
+    return (
+      <Panel raised className="mx-auto mt-6 max-w-lg p-8 text-center">
+        <AlertTriangle className="mx-auto text-neon-orange" size={32} />
+        <h1 className="mt-4 text-2xl font-bold">{load.status === 'missing' ? 'Project not found' : 'Could not open the project'}</h1>
+        <p className="mt-2 text-dim">{load.status === 'missing' ? 'It may have been deleted, or it was saved on another device.' : load.message}</p>
+        <div className="mt-6 flex justify-center gap-2">
+          <ButtonLink to="/projects" variant="secondary" icon={<FolderGit2 size={16} />}>My Projects</ButtonLink>
+          <ButtonLink to="/arena" icon={<Code2 size={16} />}>Open the scratchpad</ButtonLink>
+        </div>
+      </Panel>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="mr-auto min-w-0">
+          <p className="eyebrow flex items-center gap-2">
+            {project ? <Link to="/projects" className="inline-flex items-center gap-1 hover:text-ink"><ArrowLeft size={12} /> My Projects</Link> : 'Code Arena'}
+          </p>
+          <h1 className="flex min-w-0 items-center gap-2 text-2xl font-bold">
+            <span className="truncate">{project ? project.name : 'Scratchpad'}</span>
+            {project && (
+              <button type="button" onClick={() => setDialog('rename')} className="rounded-lg p-1.5 text-dim hover:bg-white/5 hover:text-ink" aria-label={`Rename ${project.name}`}>
+                <Pencil size={16} />
+              </button>
+            )}
+          </h1>
+        </div>
+        <span className={cn('text-xs', saveState.kind === 'error' ? 'text-[#ff8a9a]' : 'text-dim')} aria-live="polite">
+          {saveState.kind === 'saving' ? 'Saving…' : saveState.text}
+        </span>
+        <Button size="sm" onClick={() => setRunToken((n) => n + 1)} icon={<Play size={15} fill="currentColor" />}>Run</Button>
+        <Button size="sm" variant="secondary" aria-pressed={autoRun} onClick={() => setAutoRun((v) => !v)} icon={<Zap size={15} className={autoRun ? 'text-neon-cyan' : undefined} />}>
+          Auto-run {autoRun ? 'on' : 'off'}
+        </Button>
+        {project ? (
+          <Button size="sm" variant="secondary" icon={<Copy size={15} />} onClick={async () => {
+            try {
+              const copy = await repo.duplicateProject(project.id)
+              navigate(`/arena/${copy.id}`)
+            } catch (e) {
+              setSaveState({ kind: 'error', text: e instanceof Error ? e.message : 'Could not duplicate.' })
+            }
+          }}>Duplicate</Button>
+        ) : (
+          <>
+            <Button size="sm" variant="secondary" icon={<FilePlus2 size={15} />} onClick={() => setDialog('template')}>Template</Button>
+            <Button size="sm" variant="secondary" icon={<Save size={15} />} onClick={() => setDialog('save')}>Save as project</Button>
+          </>
+        )}
+      </header>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        <SmartEditor
+          files={files} onChange={change} tabs={[...ALL_TABS]} markers={markers} onRun={() => setRunToken((n) => n + 1)}
+          label={project ? `Code for ${project.name}` : 'Scratchpad code'}
+          className="h-[420px] lg:h-[calc(100dvh-210px)] lg:min-h-[480px]"
+        />
+        <RunnerPreview files={files} autoRun={autoRun} runToken={runToken} onMarkers={setMarkers} className="h-[460px] lg:h-[calc(100dvh-210px)] lg:min-h-[480px]" />
+      </div>
+      <p className="text-xs text-dim">
+        Your code runs in an isolated, offline sandbox. <code className="font-mono">fetch</code> reaches only the practice City API at <code className="font-mono">/api/…</code>. AI Copilot help arrives in build phase 5.
+      </p>
+
+      <NewProjectDialog
+        open={dialog === 'save'} onClose={() => setDialog(null)} files={files} template={scratchTemplate}
+        onCreated={async (p) => {
+          await repo.saveDraft(SCRATCH_KEY, null).catch(() => {})
+          setDialog(null)
+          navigate(`/arena/${p.id}`)
+        }}
+      />
+      <RenameProjectDialog
+        project={dialog === 'rename' ? project : null} onClose={() => setDialog(null)}
+        onRenamed={(p) => { setLoad({ status: 'ready', project: p, files }); setDialog(null) }}
+      />
+      <Dialog open={dialog === 'template'} onClose={() => { setDialog(null); setPendingTemplate(null) }} title="Start from a template" description="This replaces the scratchpad's code." className="w-[min(560px,calc(100vw-24px))]">
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {TEMPLATES.map((t) => (
+            <li key={t.id}>
+              <button
+                type="button" onClick={() => setPendingTemplate(t.id)} aria-pressed={pendingTemplate === t.id}
+                className={cn('h-full w-full rounded-xl border p-3 text-left transition-colors', pendingTemplate === t.id ? 'border-neon-purple/70 bg-neon-purple/10' : 'border-line hover:border-line-strong')}
+              >
+                <span className="flex items-center gap-2 text-sm font-semibold">{t.name}{t.id === scratchTemplate && <Chip tone="neutral">current</Chip>}</span>
+                <span className="mt-0.5 block text-xs text-dim">{t.description}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => { setDialog(null); setPendingTemplate(null) }}>Cancel</Button>
+          <Button disabled={!pendingTemplate} onClick={() => pendingTemplate && applyTemplate(pendingTemplate)}>Replace code</Button>
+        </div>
+      </Dialog>
+    </div>
+  )
+}
