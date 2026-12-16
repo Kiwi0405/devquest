@@ -1,6 +1,11 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/space-grotesk";
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/poppins/700.css";
+@import "@fontsource/poppins/800.css";
+@import "@fontsource/poppins/700-italic.css";
+@import "@fontsource/poppins/800-italic.css";
 @import "@fontsource-variable/jetbrains-mono";
 
 /* DevQuest design tokens. Use these, never raw hex values in components. */
@@ -35,8 +40,8 @@
   --color-line: rgb(150 170 255 / 0.1);
   --color-line-strong: rgb(150 170 255 / 0.2);
 
-  --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
   --shadow-glow-cyan: 0 0 0 1px rgb(0 229 255 / 0.35), 0 0 24px -4px rgb(0 229 255 / 0.45);

@@ -19,6 +19,8 @@ export const FOREST_STRUCTURE: MissionContent[] = [
         '- `<html lang="en">` is the root element. `lang` tells screen readers and translators which language the page is in.',
         '- `<head>` holds information *about* the page: the character set, the title shown in the browser tab, and links to stylesheets.',
         '- `<body>` holds everything the visitor actually sees.',
+        '',
+        '**Shortcut, just like VS Code:** in the editor, type `!` on an empty line and press **Tab** (or Enter) to insert this whole skeleton. Use it once you know what every line does.',
       ), { language: 'html', code: page('My first page', '  <h1>Hello, forest</h1>\n  <p>This is a paragraph.</p>') }),
       quiz('Check your understanding', [
         q('r1-q1', 'What does the browser build from your HTML before it can paint the page?', ['A stylesheet', 'The DOM tree', 'A JavaScript bundle', 'A screenshot'], 1,

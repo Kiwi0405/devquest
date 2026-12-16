@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — 2026-12-16 · Typography + editor boilerplate
+- Typography switched to Poppins for headings and body (owner request); JetBrains Mono stays for code and HUD labels.
+- Code editor: VS Code-style Emmet boilerplate. Type `!` (or `html:5`) on an empty line and press Tab or Enter to insert
+  the HTML5 skeleton; a suggestion popup previews it, Esc dismisses. Enter keeps indentation, Shift+Tab unindents.
+
 ## 0.3.0 — 2026-12-15 · Phase 3: Curriculum & Game Engine
 - Foundation Forest is playable: 19 missions (lessons, challenges, quizzes, debugging) and the Thornroot Warden boss.
 - Safe HTML/CSS evaluator: script-free sandboxed iframe + CSP, DOM/computed-style checks at phone and desktop widths, WCAG contrast.

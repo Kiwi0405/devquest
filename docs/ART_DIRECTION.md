@@ -9,7 +9,7 @@ nothing is traced or copied.
 - **Palette:** purple leads (active nav, primary buttons, rank tags); cyan marks progress and focus; magenta
   (`neon-pink`) is reserved for rim light and glows; green = success; orange = coins and streaks; red = bosses and danger.
 - **Lighting:** a magenta key light from the left and a cyan rim light from the right, on portraits and hero art.
-- **Type:** big italic uppercase Space Grotesk for world and hero titles (`.title-hero`), uppercase tracked panel
+- **Type:** big italic uppercase Poppins for world and hero titles (`.title-hero`), uppercase tracked panel
   headings (`.panel-title`), slanted tags (`.tag-slant`).
 - **Surfaces:** glass panels on near-black navy; glow only for active, focus and reward states.
 

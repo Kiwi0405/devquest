@@ -63,7 +63,7 @@ Tokens live in `src/index.css` under `@theme`. Never hardcode hex values in comp
 | `neon-red` | #FF4B64 | danger, bosses, vulnerabilities |
 | `ink` / `dim` / `faint` | text: primary / secondary / decorative-only |
 
-Fonts: Space Grotesk (`font-display`, headings), Inter (`font-sans`, body), JetBrains Mono (`font-mono`, code, HUD labels). Self-hosted via @fontsource for offline/PWA.
+Fonts: Poppins (`font-display` headings and `font-sans` body, weights 400–800 + italic 700/800), JetBrains Mono (`font-mono`, code, HUD labels). Self-hosted via @fontsource for offline/PWA.
 Surfaces: `.panel` (glass), `.panel-raised`, `.hud-cut` (cut-corner frame), `.eyebrow` (mono label), `.grid-bg`,
 `.panel-title` (uppercase panel heading), `.tag-slant` (slanted badge), `.title-hero` (italic uppercase hero title).
 Code Arena syntax tokens: `--color-code-*`. **Art direction and the owner's inspiration board: `docs/ART_DIRECTION.md`. Read it before any visual work.**

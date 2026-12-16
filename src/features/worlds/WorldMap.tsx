@@ -250,7 +250,7 @@ export function WorldMap({ worlds, progress, character, tier, selected, onSelect
                 <g transform={`translate(${t.cx} ${t.cy - t.ry - 16})`}>
                   <rect x={-158} y={-28} width={316} height={44} rx="10" fill="#0c1020" fillOpacity="0.92" stroke={isSel ? '#ff4fd8' : unlocked ? w.accent : '#3a4266'} strokeOpacity="0.8" />
                   <text x="-142" y="1" fontSize="17" fontFamily="JetBrains Mono Variable, monospace" fill={unlocked ? w.accent : '#6f7aa0'}>{String(w.order).padStart(2, '0')}</text>
-                  <text x="-110" y="1" fontSize="20" fontWeight="700" fontFamily="Space Grotesk Variable, sans-serif" letterSpacing="1" fill={unlocked ? '#e8edff' : '#8e9ac0'}>{w.name.toUpperCase()}</text>
+                  <text x="-110" y="1" fontSize="17" fontWeight="700" fontFamily="Poppins, sans-serif" letterSpacing="0.5" fill={unlocked ? '#e8edff' : '#8e9ac0'}>{w.name.toUpperCase()}</text>
                   {unlocked ? (
                     <text x="144" y="1" textAnchor="end" fontSize="16" fontFamily="JetBrains Mono Variable, monospace" fill="#a3aed0">{Math.round(stats.ratio * 100)}%</text>
                   ) : null}
