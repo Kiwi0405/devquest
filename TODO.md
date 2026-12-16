@@ -1,8 +1,9 @@
 # DevQuest TODO
 
 ## Blocked on the owner
-- [ ] Decide on a **dedicated Supabase project** for DevQuest (Phase 7). Never reuse "Team Grolify Project".
-- [ ] Choose an **LLM provider/key** for Copilot (Phase 5). The key goes in Supabase Edge Function secrets, never in the frontend.
+- [x] Dedicated Supabase project created: `devquest` (ref `feczpxsemaaborpfgrhl`, Free plan). Never touch "Team Grolify Project".
+- [ ] Create a **free-tier LLM key** for Copilot (Phase 5), e.g. Google Gemini (AI Studio) or Groq. The owner adds it as an
+      Edge Function secret in the `devquest` project (`GEMINI_API_KEY`); never paste it in chat or the frontend. No paid plans.
 
 ## Phase 3: Curriculum & game engine ✅ (2026-12-15)
 - [x] Content model, Foundation Forest (19 missions + boss), sandboxed HTML/CSS evaluator, game engine, mission player,

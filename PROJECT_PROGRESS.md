@@ -203,7 +203,8 @@ Changes:
 - Projects are device-local until Phase 7.
 
 ## Exact next steps (Phase 5: DEVQUEST COPILOT)
-Blocked on the owner: choose the LLM provider and create a **dedicated** Supabase project (never "Team Grolify Project").
+Supabase: `devquest` project created (ref `feczpxsemaaborpfgrhl`, Free plan, $0). Blocked on the owner: a free-tier LLM key
+(Gemini or Groq) saved as an Edge Function secret. Budget is $0: design for free-tier limits and fail gracefully when they run out.
 1. Supabase Edge Function `copilot` that streams from the LLM. The key lives only in function secrets, with per-user rate limits.
 2. Copilot panel in Mission/Arena: explain, debug (uses console errors + failing checks), review, progressive hints.
 3. Track assisted vs independent completion (already modelled in the engine); bosses: hints only, never solutions.

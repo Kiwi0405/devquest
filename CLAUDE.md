@@ -52,6 +52,8 @@ src/
   Per-user rate limits and usage records in the DB. Assisted vs independent completion is tracked, never penalised.
 - **Supabase:** DevQuest must use its **own dedicated Supabase project**. The existing "Team Grolify Project" is a production
   CRM and must never be touched by DevQuest work.
+  DevQuest's project: **`devquest`**, ref `feczpxsemaaborpfgrhl`, ap-southeast-1, Free plan (created 2026-12-16).
+  Only ever target this ref. The owner wants $0 spend: stay on free tiers (Supabase Free, a free-tier LLM).
 
 ## Design system (Neon Cyberpunk RPG)
 Tokens live in `src/index.css` under `@theme`. Never hardcode hex values in components; use the token classes.
