@@ -180,7 +180,7 @@ function providerFromEnv(get: (name: string) => string | undefined): ProviderCon
   const gemini = get('GEMINI_API_KEY')
   const groq = get('GROQ_API_KEY')
   const pick: ProviderId | null = wanted === 'groq' && groq ? 'groq' : wanted === 'gemini' && gemini ? 'gemini' : gemini ? 'gemini' : groq ? 'groq' : null
-  if (pick === 'gemini') return { id: 'gemini', apiKey: gemini!, model: get('GEMINI_MODEL') || 'gemini-2.5-flash' }
+  if (pick === 'gemini') return { id: 'gemini', apiKey: gemini!, model: get('GEMINI_MODEL') || 'gemini-flash-latest' } // Google's alias for the current Flash model
   if (pick === 'groq') return { id: 'groq', apiKey: groq!, model: get('GROQ_MODEL') || 'llama-3.3-70b-versatile' }
   return null
 }

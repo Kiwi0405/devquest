@@ -64,14 +64,14 @@ describe('providers', () => {
 
   it('picks a provider from the secrets that exist', () => {
     expect(providerFromEnv(env({}))).toBeNull()
-    expect(providerFromEnv(env({ GEMINI_API_KEY: 'g' }))).toMatchObject({ id: 'gemini', model: 'gemini-2.5-flash' })
+    expect(providerFromEnv(env({ GEMINI_API_KEY: 'g' }))).toMatchObject({ id: 'gemini', model: 'gemini-flash-latest' })
     expect(providerFromEnv(env({ GROQ_API_KEY: 'q' }))).toMatchObject({ id: 'groq' })
     expect(providerFromEnv(env({ GEMINI_API_KEY: 'g', GROQ_API_KEY: 'q', COPILOT_PROVIDER: 'groq', GROQ_MODEL: 'm' }))).toMatchObject({ id: 'groq', model: 'm' })
   })
 
   it('sends the key in a header, never in the URL', () => {
     const prompt = { system: 's', turns: [{ role: 'user' as const, content: 'q' }] }
-    const g = providerRequest({ id: 'gemini', model: 'gemini-2.5-flash', apiKey: 'SECRET' }, prompt)
+    const g = providerRequest({ id: 'gemini', model: 'gemini-flash-latest', apiKey: 'SECRET' }, prompt)
     expect(g.url).not.toContain('SECRET')
     expect((g.init.headers as Record<string, string>)['x-goog-api-key']).toBe('SECRET')
     const q = providerRequest({ id: 'groq', model: 'm', apiKey: 'SECRET' }, prompt)

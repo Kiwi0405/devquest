@@ -214,7 +214,7 @@ Changes:
   `copilot_finish` marks the result; failed requests don't count against the learner. Only `service_role` can execute either.
 - **Edge Function `copilot`** (`supabase/functions/copilot/`, deployed v2, `verify_jwt = false` because it verifies the user's
   token itself, which works with the new JWT signing keys):
-  - The provider is chosen by secrets: `GEMINI_API_KEY` (default model `gemini-2.5-flash`) or `GROQ_API_KEY`
+  - The provider is chosen by secrets: `GEMINI_API_KEY` (default model `gemini-flash-latest`, Google's alias for the current Flash model; `gemini-2.5-flash` returned 404 for a new key in Dec 2026) or `GROQ_API_KEY`
     (`llama-3.3-70b-versatile`), with optional `COPILOT_PROVIDER`, `GEMINI_MODEL`, `GROQ_MODEL`,
     `COPILOT_DAILY_LIMIT` (30), `COPILOT_MINUTE_LIMIT` (6) and `COPILOT_GLOBAL_DAILY_LIMIT` (800).
   - Without a key it answers 503 `not_configured` before reserving anything.
