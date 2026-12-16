@@ -26,6 +26,11 @@ const FACE = 'M64,105 C64,75 80,64 100,64 C120,64 136,75 136,105 C136,130 124,15
 const TORSO = 'M22,240 C24,206 48,184 84,176 L100,190 L116,176 C152,184 176,206 178,240 Z'
 const VIEWBOX = { portrait: '0 0 200 240', head: '50 42 100 100', ring: '18 40 164 164' }
 
+/** Resolves a site-rooted path ('/characters/nova.webp') against the build's base, so relative preview builds work too. */
+function assetUrl(path: string): string {
+  return path.startsWith('/') ? `${import.meta.env.BASE_URL}${path.slice(1)}` : path
+}
+
 export function CharacterAvatar({ character, tier = 0, className, variant = 'portrait', backdrop = 'scene', title }: Props) {
   const [imgFailed, setImgFailed] = useState(false)
   const label = title ?? `${character.name}, ${character.title}`
@@ -33,7 +38,7 @@ export function CharacterAvatar({ character, tier = 0, className, variant = 'por
   if (character.portraitUrl && !imgFailed) {
     return (
       <img
-        src={character.portraitUrl}
+        src={assetUrl(character.portraitUrl)}
         alt={label}
         onError={() => setImgFailed(true)}
         className={cn('block object-cover', variant === 'ring' && 'rounded-full', className)}

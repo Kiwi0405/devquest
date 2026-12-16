@@ -19,16 +19,11 @@ nothing is traced or copied.
   catacombs, security ops hex grid, orbital station).
 - Dev gallery: `npm run dev`, then open `/__gallery` (not included in production builds).
 
-## Upgrading to illustrated portraits (optional)
-Vector portraits can't reach the painterly finish of the inspiration image. To upgrade one, put a 1024×1229 (5:6) WebP at
-`public/characters/<id>.webp` and set `portraitUrl: '/characters/<id>.webp'` on the character. If the image fails to load,
-the vector portrait is used. Only use images you have the rights to.
-
-Prompt template for an image model (keep it consistent across all ten characters):
-> Original character portrait, semi-realistic digital painting, head and shoulders, 5:6. A futuristic web developer named
-> {name}, {title}: {appearance from characters.ts}. Neon cyberpunk night city behind, out-of-focus magenta light bars on
-> the left, cyan on the right, faint holographic code panels. Strong magenta key light and cyan rim light, high contrast,
-> deep navy shadows. Tall-collared techwear jacket with glowing {accent} trim. Confident, approachable expression. No text, no logos.
+## Illustrated portraits (owner-generated)
+The owner chose painted, semi-realistic portraits (references 2026-12-16), generated in their own image tool from the
+prompts in `docs/CHARACTER_PORTRAITS.md` and sent to Claude to wire in. Images are square 1024×1024 WebP at
+`public/characters/<id>.webp` with `portraitUrl: '/characters/<id>.webp'` on the character. No ring or frame in the
+image: the app draws it. If an image is missing or fails to load, the vector portrait is used.
 
 ## Code Arena theme (Phase 4)
 Monaco theme tokens are defined in `index.css` (`--color-code-*`): navy `#0a0e1f` background, magenta keywords,
