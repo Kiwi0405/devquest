@@ -63,8 +63,10 @@ src/
   The Supabase connector in this Claude workspace is logged into the *Grolify Skill Hub* account, so **never create or change
   DevQuest resources through it**. A `devquest` project (ref `feczpxsemaaborpfgrhl`) was created there by mistake on
   2026-12-16 and paused at the owner's request. Don't restore or use it. The owner may ask the Grolify owner to delete it.
-  DevQuest's real project is created in Kritika's account (ref recorded here once known). Deployment to it is done by the
-  owner in her dashboard (SQL Editor + Edge Functions editor) or with the Supabase CLI on her machine.
+  DevQuest's real project: **DevQuest** in Kritika's account, ref **`jwtnhzwkfnczcwwbdnsa`**, Central EU (Frankfurt), Free plan.
+  Claude cannot reach it with tools, so the owner deploys it from the dashboard using the generated paste-in files in
+  `supabase/dashboard/`: `copilot-setup.sql` (SQL Editor) and `copilot-function.ts` (Edge Functions editor; turn OFF JWT
+  enforcement). Rebuild them with `node scripts/bundle-copilot.mjs` after changing the function or migration; a test enforces it.
   The owner wants $0 spend: stay on free tiers (Supabase Free, a free-tier LLM).
 
 ## Design system (Neon Cyberpunk RPG)

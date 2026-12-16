@@ -1,8 +1,8 @@
 # DevQuest TODO
 
 ## Blocked on the owner
-- [ ] Create the `devquest` project in **your own** Supabase account (Free plan), then share its Project URL and publishable key.
-- [ ] Run the Copilot SQL in SQL Editor and deploy the `copilot` function from the dashboard (Claude prepares both files).
+- [x] `DevQuest` project created in your own account (ref `jwtnhzwkfnczcwwbdnsa`, Free plan). Share the publishable key.
+- [ ] Run `supabase/dashboard/copilot-setup.sql` in SQL Editor; deploy `supabase/dashboard/copilot-function.ts` as function `copilot`.
 - [x] The `devquest` project created by mistake in the Grolify Skill Hub account (ref `feczpxsemaaborpfgrhl`) was paused, 2026-12-16.
       Only the Grolify owner can delete it permanently (Project Settings → General → Delete project).
 - [ ] Create a **free-tier AI key** for Copilot at aistudio.google.com (Gemini), or console.groq.com (Groq). Save it in
