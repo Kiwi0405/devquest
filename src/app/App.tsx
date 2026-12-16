@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import { lazy, Suspense, type ReactNode } from 'react'
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, createHashRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import { NAV_ITEMS } from '@/app/nav'
 import { AppShell } from '@/app/layout/AppShell'
@@ -66,7 +66,10 @@ const page = (el: ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspen
 
 const builtRoutes = new Set(['/', '/settings', '/map', '/profile', '/missions', '/achievements', '/skills'])
 
-const router = createBrowserRouter([
+// Hash routing for hosts that only serve a single file (the shareable preview build).
+const createRouter = import.meta.env.VITE_HASH_ROUTER === '1' ? createHashRouter : createBrowserRouter
+
+const router = createRouter([
   ...(import.meta.env.DEV ? [{ path: '/__gallery', element: page(<GalleryPage />) }, { path: '/__verify', element: page(<VerifyPage />) }] : []),
   { path: '/onboarding', element: <Gate need="no-profile"><OnboardingPage /></Gate> },
   {

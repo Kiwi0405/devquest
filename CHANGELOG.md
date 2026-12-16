@@ -7,6 +7,8 @@
   with coins, skills proven by practical missions, level/rank events, world unlock on boss defeat, XP/coin ledger.
 - Mission player, boss battle, Missions, Achievements and Skill Tree pages; reward toasts; per-step drafts; dashboard quests.
 - Dev-only content verifier (`/__verify`): every solution passes, every starter fails.
+- `npm run build:preview`: a hash-routed, relative-path build for single-host previews (published as a private Claude
+  artifact for play-testing). Falls back to in-memory saves, with a notice, if the browser blocks storage.
 
 ## 0.2.0 — 2026-12-15 · Design revision + Phase 2: Dashboard & World Map
 - Design aligned to the owner's inspiration board: purple-led accents, magenta rim light, hero/panel type treatments,
