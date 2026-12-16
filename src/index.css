@@ -98,3 +98,8 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+
+/* DEVQUEST COPILOT: on wide screens the open panel gets its own column instead of covering the page */
+@media (min-width: 1280px) {
+  body[data-copilot='open'] #main { padding-right: 448px; }
+}

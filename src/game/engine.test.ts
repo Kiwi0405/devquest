@@ -47,6 +47,16 @@ describe('game engine', () => {
     expect(r.state.profile.xp).toBe(m.xp)
   })
 
+  it('counts Copilot help as assisted, with full XP and no independent quest tick', () => {
+    const m = forestMissions[1]
+    const r = applyEvent(fresh(), complete(m.id, { copilotUsed: true }), day(1), id)
+    expect(r.state.progress.missions[m.id]).toMatchObject({ assisted: true, copilotUsed: true, hintsUsed: 0 })
+    expect(r.state.profile.xp).toBe(m.xp)
+    const plain = applyEvent(fresh(), complete(m.id), day(1), id)
+    expect(plain.state.progress.missions[m.id].assisted).toBe(false)
+    expect(plain.state.progress.missions[m.id].copilotUsed).toBeUndefined()
+  })
+
   it('clamps hint counts', () => {
     const r = applyEvent(fresh(), complete(forestMissions[0].id, { hintsUsed: 99 }), day(1), id)
     expect(r.state.progress.missions[forestMissions[0].id].hintsUsed).toBe(3)

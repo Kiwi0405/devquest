@@ -146,6 +146,7 @@ export function BossPage() {
         runIcon={<Swords size={16} />}
         objectivesTitle="Weak points"
         onEvaluated={(ev) => setEvaluation(ev)}
+        copilot={{ kind: 'boss', id: `boss:${world.id}`, title: `${boss.name} (${world.name} boss)`, instructions: content.briefing }}
         brief={
           <section className="rounded-xl border border-line bg-void/30 p-4">
             <h2 className="font-display text-xl font-semibold">The challenge</h2>

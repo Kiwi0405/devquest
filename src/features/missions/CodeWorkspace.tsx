@@ -1,4 +1,4 @@
-import { AlertTriangle, Loader2, Play, RotateCcw } from 'lucide-react'
+import { AlertTriangle, Bot, Loader2, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Check, Files } from '@/curriculum/content'
 import { Button } from '@/design/components/Button'
@@ -6,6 +6,8 @@ import { Dialog } from '@/design/components/Dialog'
 import type { Evaluation } from '@/features/evaluator/checks'
 import type { EditorMarker } from '@/features/editor/MonacoEditor'
 import { SmartEditor } from '@/features/editor/SmartEditor'
+import type { CopilotContext } from '@/features/copilot/api'
+import { CopilotPanel } from '@/features/copilot/CopilotPanel'
 import { evaluateStep } from '@/features/runner/evaluateStep'
 import { RunnerPreview } from '@/features/runner/RunnerPreview'
 import { useRepository } from '@/features/player/PlayerContext'
@@ -18,7 +20,7 @@ import { ObjectivesList } from './ObjectivesList'
  * HTML/CSS checks run in a script-free sandbox (features/evaluator); steps with script.js run their page and
  * JavaScript tests in the script sandbox (features/runner).
  */
-export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvaluated, runLabel = 'Run checks', runIcon, objectivesTitle = 'Objectives', className }: {
+export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvaluated, runLabel = 'Run checks', runIcon, objectivesTitle = 'Objectives', copilot, className }: {
   draftKey: string
   starter: Files
   checks: Check[]
@@ -28,6 +30,8 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
   runLabel?: string
   runIcon?: ReactNode
   objectivesTitle?: string
+  /** What Copilot is told about this step; the code, checks and console are added at request time. */
+  copilot?: { kind: 'mission' | 'boss'; id: string; title: string; instructions: string; onUsed?(): void }
   className?: string
 }) {
   const repo = useRepository()
@@ -46,6 +50,20 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
   const latestFiles = useRef(files)
   useEffect(() => { latestFiles.current = files })
   const isJs = starter.js !== undefined
+  const [copilotOpen, setCopilotOpen] = useState(false)
+  const consoleLines = useRef<string[]>([])
+  const latestEvaluation = useRef(evaluation)
+  useEffect(() => { latestEvaluation.current = evaluation })
+
+  function copilotContext(): CopilotContext {
+    const f = latestFiles.current
+    return {
+      kind: copilot!.kind, id: copilot!.id, title: copilot!.title, instructions: copilot!.instructions,
+      checks: latestEvaluation.current?.results.map((r) => ({ label: r.label, passed: r.passed, detail: r.detail })),
+      console: isJs ? consoleLines.current : undefined,
+      files: { html: f.html, css: f.css, ...(isJs ? { js: f.js ?? '' } : {}) },
+    }
+  }
 
   useEffect(() => {
     let alive = true
@@ -101,8 +119,9 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
   ]
 
   return (
-    <div className={cn('grid gap-4 lg:grid-cols-[minmax(300px,380px)_1fr]', className)}>
-      <div className="space-y-4 lg:max-h-[calc(100dvh-180px)] lg:overflow-y-auto lg:pr-1">
+    // with Copilot open on a wide screen the page loses ~450px, so the workspace stacks instead of squeezing
+    <div className={cn('grid gap-4', copilotOpen ? '2xl:grid-cols-[minmax(300px,360px)_1fr]' : 'lg:grid-cols-[minmax(300px,380px)_1fr]', className)}>
+      <div className={cn('space-y-4', !copilotOpen && 'lg:max-h-[calc(100dvh-180px)] lg:overflow-y-auto lg:pr-1')}>
         {brief}
         <section className="rounded-xl border border-line bg-void/30 p-4" aria-labelledby="objectives-title">
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -124,15 +143,20 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
             {running ? 'Checking…' : runLabel}
           </Button>
           <Button variant="ghost" size="sm" icon={<RotateCcw size={15} />} onClick={() => setConfirmReset(true)}>Reset code</Button>
+          {copilot && (
+            <Button variant="secondary" size="sm" aria-expanded={copilotOpen} aria-controls="copilot-panel" onClick={() => setCopilotOpen((v) => !v)} icon={<Bot size={15} className="text-[#c3a2ff]" />}>Copilot</Button>
+          )}
           <span className="ml-auto text-xs text-dim" aria-live="polite">{saveNote}</span>
         </div>
-        <div className={cn('grid min-h-0 gap-3', isJs ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : 'xl:grid-cols-2')}>
+        <div className={cn('grid min-h-0 gap-3', copilotOpen ? 'min-[1800px]:grid-cols-2' : isJs ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : 'xl:grid-cols-2')}>
           <SmartEditor files={files} onChange={change} tabs={tabs} markers={markers} onRun={run} className="h-[380px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]" />
           {isJs
-            ? <RunnerPreview files={files} runToken={runToken} onMarkers={setMarkers} className="h-[420px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]" />
+            ? <RunnerPreview files={files} runToken={runToken} onMarkers={setMarkers} onConsole={(l) => { consoleLines.current = l }} className="h-[420px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]" />
             : <LivePreview files={files} className="h-[380px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]" />}
         </div>
       </div>
+
+      {copilot && <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} kind={copilot.kind} getContext={copilotContext} onUsed={copilot.onUsed} />}
 
       <Dialog open={confirmReset} onClose={() => setConfirmReset(false)} title="Reset to the starting code?" className="w-[min(440px,calc(100vw-24px))]">
         <p className="text-sm text-dim">Your current code for this step will be replaced with the original starter code.</p>

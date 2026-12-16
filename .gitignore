@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+
+# screenshots from ad-hoc browser checks
+/*.png

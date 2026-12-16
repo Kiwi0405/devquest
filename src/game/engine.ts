@@ -13,7 +13,7 @@ import { chapterDone } from './progress'
  */
 
 export type GameEvent =
-  | { type: 'mission-complete'; missionId: string; hintsUsed: number; solutionViewed: boolean; score?: number }
+  | { type: 'mission-complete'; missionId: string; hintsUsed: number; solutionViewed: boolean; copilotUsed?: boolean; score?: number }
   | { type: 'boss-defeated'; worldId: WorldId; hintsUsed: number }
 
 export interface LedgerEntry {
@@ -133,7 +133,9 @@ export function applyEvent(prev: GameState, event: GameEvent, now: Date, newId: 
     const loc = locateMission(event.missionId)
     if (!loc) throw new GameRuleError('Unknown mission.')
     const hintsUsed = Math.max(0, Math.min(3, Math.floor(event.hintsUsed)))
-    const assisted = hintsUsed > 0 || event.solutionViewed
+    const copilotUsed = event.copilotUsed === true
+    // help is tracked, never penalised: assisted clears earn the same XP
+    const assisted = hintsUsed > 0 || event.solutionViewed || copilotUsed
     const existing = state.progress.missions[event.missionId]
     if (existing) {
       rewards.push({ kind: 'practice' })
@@ -141,6 +143,7 @@ export function applyEvent(prev: GameState, event: GameEvent, now: Date, newId: 
     } else {
       state.progress.missions[event.missionId] = {
         completedAt: at, assisted, hintsUsed, solutionViewed: event.solutionViewed,
+        ...(copilotUsed ? { copilotUsed } : {}),
         ...(event.score !== undefined ? { score: event.score } : {}),
       }
       xpGained = loc.mission.xp

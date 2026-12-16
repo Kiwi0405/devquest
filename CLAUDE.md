@@ -22,8 +22,8 @@ src/
   design/         reusable UI primitives (Button, Panel, Chip, ProgressBar, Dialog, Logo, Starfield)
   features/       vertical slices: characters/, onboarding/, player/ (PlayerContext), worlds/ (WorldScene, WorldMap, mapLayout),
                   missions/ (player UI: editor, preview, quiz, hints), evaluator/ (sandboxed HTML/CSS checks),
-                  rewards/ (toasts, summaries), achievements/, activity/, runner/ (JS sandbox), editor/ (Monaco), arena/ (templates, project dialogs);
-                  later: copilot/, cyber/
+                  rewards/ (toasts, summaries), achievements/, activity/, runner/ (JS sandbox), editor/ (Monaco), arena/ (templates, project dialogs),
+                  copilot/ (AI panel + streaming client); later: cyber/
   game/           pure game-engine logic: levels/ranks, progress (unlocks, mission order), achievements, daily quests,
                   engine.ts (applyEvent → new state + rewards). No React, no I/O. Must be unit-tested.
   curriculum/     worlds.ts (outlines) + content.ts types + forest/*, city/* step content (lessons, quizzes, code steps with checks,
@@ -48,8 +48,15 @@ src/
   `protocol.ts` validates messages by source + nonce, `evaluateStep.ts` runs a step's checks). JS checks are `check.test(...)`;
   use `{ storage }` / `{ before: 'api.failNext(500)' }` for setups that need a fresh page.
 - **Editor:** `features/editor/SmartEditor` = lazy Monaco on desktop, textarea `CodeEditor` on touch. Monaco must never enter the main bundle.
-- **AI (Phase 5):** browser → Supabase Edge Function → LLM API with streaming. API keys live only in Edge Function secrets.
-  Per-user rate limits and usage records in the DB. Assisted vs independent completion is tracked, never penalised.
+- **AI (Phase 5):** browser → Supabase Edge Function `copilot` (`supabase/functions/copilot/`) → Gemini or Groq free tier,
+  streamed as SSE. AI keys live only in Edge Function secrets (`GEMINI_API_KEY`/`GROQ_API_KEY`), never in `VITE_*`.
+  Identity = Supabase anonymous session created on first Copilot use (needs "Allow anonymous sign-ins").
+  The function verifies the token itself (`verify_jwt = false`, see `supabase/config.toml`) and reserves a slot through the
+  `copilot_reserve` RPC (per-user daily and minute limits plus a global cap, in `copilot_usage`) before calling the AI.
+  `core.ts`/`handler.ts` are pure and Vitest-tested. Type-check `index.ts` with `deno check` outside the repo (the repo's
+  node_modules confuse Deno). Deploy only to ref `feczpxsemaaborpfgrhl`.
+  The client (`features/copilot/`) loads supabase-js lazily; it must never enter the main bundle.
+  Copilot use sets `copilotUsed` → assisted. Assisted vs independent is tracked, never penalised. Boss prompts forbid solutions.
 - **Supabase:** DevQuest must use its **own dedicated Supabase project**. The existing "Team Grolify Project" is a production
   CRM and must never be touched by DevQuest work.
   DevQuest's project: **`devquest`**, ref `feczpxsemaaborpfgrhl`, ap-southeast-1, Free plan (created 2026-12-16).

@@ -40,10 +40,11 @@ export type ProfilePatch = Partial<Pick<PlayerProfile, 'nickname' | 'characterId
 export interface MissionRecord {
   /** First completion; repeats are practice and never change it. */
   completedAt: string
-  /** Any hint or the solution was used. Tracked for insight, never penalised. */
+  /** Any hint, the solution or Copilot was used. Tracked for insight, never penalised. */
   assisted: boolean
   hintsUsed?: number
   solutionViewed?: boolean
+  copilotUsed?: boolean
   /** Best quiz score, 0..1. */
   score?: number
 }

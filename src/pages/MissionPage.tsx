@@ -41,6 +41,7 @@ function MissionPlayer({ missionId }: { missionId: string }) {
   const [done, setDone] = useState<boolean[]>(() => steps.map((s) => s.kind === 'concept'))
   const [hintsUsed, setHintsUsed] = useState(0)
   const [solutionViewed, setSolutionViewed] = useState(false)
+  const [copilotUsed, setCopilotUsed] = useState(false)
   const [score, setScore] = useState<number | undefined>(undefined)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -74,7 +75,7 @@ function MissionPlayer({ missionId }: { missionId: string }) {
     setSaving(true)
     setError(null)
     try {
-      const r = await recordEvent({ type: 'mission-complete', missionId: mission.id, hintsUsed, solutionViewed, score })
+      const r = await recordEvent({ type: 'mission-complete', missionId: mission.id, hintsUsed, solutionViewed, copilotUsed, score })
       setRewards(r)
       announce(r)
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -183,6 +184,7 @@ function MissionPlayer({ missionId }: { missionId: string }) {
             starter={step.starter}
             checks={step.checks}
             onEvaluated={(ev) => { if (ev.allPassed) markDone(index, true) }}
+            copilot={{ kind: 'mission', id: `${mission.id}:${index}`, title: `${mission.title}: ${step.title}`, instructions: step.instructions, onUsed: () => setCopilotUsed(true) }}
             brief={
               <section className="rounded-xl border border-line bg-void/30 p-4">
                 <h2 className="font-display text-xl font-semibold">{step.title}</h2>

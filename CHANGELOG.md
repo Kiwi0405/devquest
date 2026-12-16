@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — 2026-12-16 · Phase 5: DEVQUEST COPILOT
+- Copilot is a side panel (bottom sheet on phones) in missions, boss battles and the Code Arena. It can explain, debug from
+  your failing checks and console, review code, give a small hint, or answer questions, with the answer streamed live.
+  Boss battles only get guidance, never solutions.
+- It runs through DevQuest's own Supabase Edge Function on a free AI tier (Gemini or Groq). The key stays server-side.
+  Per-learner daily and per-minute limits, plus a global daily cap, keep the cost at $0.
+- Using Copilot marks a clear as "with help". XP is never reduced.
+- Until the owner connects an AI key, Copilot says so plainly; everything else works as before.
+
 ## 0.4.0 — 2026-12-16 · Phase 4: Code Arena + JavaScript City
 - JavaScript runs in an isolated, offline sandbox (`allow-scripts` only, CSP, nonce'd messages) with a live console,
   script.js line numbers, an infinite-loop guard and a practice City API behind `fetch`.

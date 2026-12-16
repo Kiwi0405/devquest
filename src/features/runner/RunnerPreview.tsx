@@ -19,7 +19,7 @@ function build(files: Files): Run {
  * Runs the learner's page with its JavaScript in the script sandbox (`sandbox="allow-scripts"`, opaque origin,
  * offline) and shows its console. Re-runs shortly after the code stops changing, or on demand.
  */
-export function RunnerPreview({ files, className, autoRun = true, runToken = 0, onMarkers, consoleOnly }: {
+export function RunnerPreview({ files, className, autoRun = true, runToken = 0, onMarkers, onConsole, consoleOnly }: {
   files: Files
   className?: string
   autoRun?: boolean
@@ -27,6 +27,8 @@ export function RunnerPreview({ files, className, autoRun = true, runToken = 0, 
   runToken?: number
   /** Errors with a script.js line, for editor squiggles. */
   onMarkers?(markers: EditorMarker[]): void
+  /** The console as text lines, whenever it changes (Copilot context). */
+  onConsole?(lines: string[]): void
   /** Hide the page area (pure JavaScript exercises). Defaults to "when there is no HTML". */
   consoleOnly?: boolean
 }) {
@@ -37,7 +39,9 @@ export function RunnerPreview({ files, className, autoRun = true, runToken = 0, 
   const seq = useRef(0)
   const latestFiles = useRef(files)
   const markersCb = useRef(onMarkers)
-  useEffect(() => { latestFiles.current = files; markersCb.current = onMarkers })
+  const consoleCb = useRef(onConsole)
+  useEffect(() => { latestFiles.current = files; markersCb.current = onMarkers; consoleCb.current = onConsole })
+  useEffect(() => { consoleCb.current?.(entries.map((e) => `[${e.level}] ${e.text}${e.line ? ` (script.js:${e.line})` : ''}`)) }, [entries])
 
   const start = useCallback(() => setRun(build(latestFiles.current)), [])
 

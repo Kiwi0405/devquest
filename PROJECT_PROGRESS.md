@@ -1,7 +1,8 @@
 # DevQuest: project progress
 
-**Current phase:** Phase 4 (Code Arena + JavaScript City): ✅ complete and verified, 2026-12-16
-**Next phase:** Phase 5 (DEVQUEST COPILOT), blocked on the owner choosing an LLM provider/key
+**Current phase:** Phase 5 (DEVQUEST COPILOT): ✅ built and verified with mocks, 2026-12-16. It goes live once the owner
+adds a free AI key and enables anonymous sign-ins (see TODO "Blocked on the owner").
+**Next phase:** Phase 6 (Cyber Defense HQ)
 
 ## Phase 0: Project audit (2026-12-15)
 **Findings**
@@ -202,9 +203,71 @@ Changes:
 - Monaco is not used on touch devices (the textarea is used instead); a better mobile editor is planned in Phase 8.
 - Projects are device-local until Phase 7.
 
-## Exact next steps (Phase 5: DEVQUEST COPILOT)
-Supabase: `devquest` project created (ref `feczpxsemaaborpfgrhl`, Free plan, $0). Blocked on the owner: a free-tier LLM key
-(Gemini or Groq) saved as an Edge Function secret. Budget is $0: design for free-tier limits and fail gracefully when they run out.
-1. Supabase Edge Function `copilot` that streams from the LLM. The key lives only in function secrets, with per-user rate limits.
-2. Copilot panel in Mission/Arena: explain, debug (uses console errors + failing checks), review, progressive hints.
-3. Track assisted vs independent completion (already modelled in the engine); bosses: hints only, never solutions.
+## Phase 5: DEVQUEST COPILOT ✅ (2026-12-16)
+**Built**
+- **Database** (`supabase/migrations/20261216090000_copilot_usage.sql`, applied to `devquest`): `copilot_usage` ledger with
+  RLS (learners read only their own rows; nobody but the service role writes). `copilot_reserve` (security definer, advisory
+  lock per user) enforces a daily per-user limit, a per-minute burst limit and a global daily cap before any AI call.
+  `copilot_finish` marks the result; failed requests don't count against the learner. Only `service_role` can execute either.
+- **Edge Function `copilot`** (`supabase/functions/copilot/`, deployed v2, `verify_jwt = false` because it verifies the user's
+  token itself, which works with the new JWT signing keys):
+  - The provider is chosen by secrets: `GEMINI_API_KEY` (default model `gemini-2.5-flash`) or `GROQ_API_KEY`
+    (`llama-3.3-70b-versatile`), with optional `COPILOT_PROVIDER`, `GEMINI_MODEL`, `GROQ_MODEL`,
+    `COPILOT_DAILY_LIMIT` (30), `COPILOT_MINUTE_LIMIT` (6) and `COPILOT_GLOBAL_DAILY_LIMIT` (800).
+  - Without a key it answers 503 `not_configured` before reserving anything.
+  - It validates and size-limits requests and re-streams the provider's output as its own SSE (`delta`/`done`/`error`).
+  - The key is sent in a header, never in a URL.
+  - The prompt treats learner content as data. Boss battles get a hard "never write the solution" rule.
+  - Upstream errors become friendly messages (quota, bad key, bad model).
+  - It uses the new `SUPABASE_SECRET_KEYS`, with the legacy service-role key as the fallback.
+- **Client** (`src/features/copilot/`):
+  - `api.ts`: supabase-js is loaded on demand. It creates a Supabase anonymous session on first use, streams the answer
+    and maps errors to codes.
+  - `sse.ts`: stream parser.
+  - `answer.ts` / `CopilotAnswer`: Markdown and code fences rendered as React nodes only, never raw HTML.
+  - `CopilotPanel`: a non-modal drawer (bottom sheet on phones) with:
+    - quick actions: Explain / Debug / Review / Hint (bosses: Explain and Hint; Arena: Explain, Debug and Review);
+    - free chat with history, streaming, Stop, Try again and a usage counter;
+    - honest "Copilot is resting" setup states and a privacy note;
+    - Escape to close and focus return.
+- **Context sent:** step title and instructions, the latest check results, the console (JS steps, Arena) and the current files.
+  `RunnerPreview` gained `onConsole`.
+- **Missions:** using Copilot records `copilotUsed` and marks the clear as assisted, with the same XP (engine and `MissionRecord`).
+- **Layout:** on wide screens the page makes room for the drawer and the workspace stacks.
+- **Builds:** the offline preview build omits the Supabase settings, so Copilot shows "not connected in this build".
+
+**Verified**
+- `npm test`: 115/115. The new tests cover the function (validation, prompt and boss rule, providers, SSE, and the handler:
+  CORS, 401/400/503/429, streaming, finish accounting, upstream failures), the client (SSE splits, UTF-8 across chunks,
+  answer parsing, HTTP error mapping, aborts) and the engine (`copilotUsed`). Typecheck, lint and build are clean.
+  `deno check` of the function is clean.
+- **DB limiter test** (in a rolled-back transaction): daily limit hit, error rows don't count. `anon`/`authenticated` can't
+  execute the RPCs or write usage. Security advisor: no issues.
+- **Browser e2e with mocked Supabase endpoints** (desktop 1440×900 and iPhone 13):
+  - The not-connected notice shows; anonymous sign-in happens once.
+  - The request carries the bearer token, mission id, 5 failing checks and files.
+  - The answer streams, with a code block and usage "n of 30".
+  - Chat history excludes failed turns; the rate-limit message has no retry.
+  - Escape closes the panel and returns focus.
+  - The drawer no longer covers the page on desktop.
+  - A mission cleared after using Copilot is recorded `assisted: true, copilotUsed: true`.
+  - The Arena sends its console (log and ReferenceError with line).
+  - On phones the bottom sheet doesn't pop the keyboard up.
+  - No unexpected console errors.
+- The main bundle has no Supabase or Copilot code; both load with the coding pages.
+
+**Not verified yet (needs the owner)**
+- A real end-to-end answer from Gemini/Groq: there is no key yet, and this build sandbox can't reach `*.supabase.co`.
+  The first real request is the live check. If it fails, the function logs are in the dashboard (Edge Functions → copilot → Logs).
+
+**Known limitations**
+- Anonymous sessions are per browser. A learner's limit resets if they clear site data; the global daily cap bounds the
+  total cost at $0 regardless. Real accounts arrive in Phase 7.
+- Boss "no solution" is enforced by the prompt, which a model can occasionally break; usage is logged for review.
+- Inline code completion (ghost text) is deferred: free-tier limits can't sustain per-keystroke requests.
+
+## Exact next steps (Phase 6: Cyber Defense HQ)
+1. The owner unblocks Copilot (TODO "Blocked on the owner"), then send one real request and check the function logs.
+2. Cyber Defense missions with simulated, deliberately vulnerable apps that run only in the client sandbox (XSS, injection
+   concepts, auth mistakes, security headers), with checks that verify the fix.
+3. Cyber Defense HQ world content plus its boss; the `/cyber` page replaces InDevelopmentPage.

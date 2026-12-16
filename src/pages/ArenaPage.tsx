@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, Code2, Copy, FilePlus2, FolderGit2, Loader2, Pencil, Play, Save, Zap } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Bot, Code2, Copy, FilePlus2, FolderGit2, Loader2, Pencil, Play, Save, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { Files } from '@/curriculum/content'
@@ -9,6 +9,7 @@ import { Dialog } from '@/design/components/Dialog'
 import { Panel } from '@/design/components/Panel'
 import { NewProjectDialog, RenameProjectDialog } from '@/features/arena/ProjectDialogs'
 import { TEMPLATES, templateFor } from '@/features/arena/templates'
+import { CopilotPanel } from '@/features/copilot/CopilotPanel'
 import type { EditorMarker } from '@/features/editor/MonacoEditor'
 import { SmartEditor } from '@/features/editor/SmartEditor'
 import { useRepository } from '@/features/player/PlayerContext'
@@ -38,6 +39,10 @@ export function ArenaPage() {
   const [dialog, setDialog] = useState<'save' | 'template' | 'rename' | null>(null)
   const [pendingTemplate, setPendingTemplate] = useState<ProjectTemplate | null>(null)
   const dirty = useRef(false)
+  const [copilotOpen, setCopilotOpen] = useState(false)
+  const consoleLines = useRef<string[]>([])
+  const latestFiles = useRef(files)
+  useEffect(() => { latestFiles.current = files })
 
   useEffect(() => {
     let alive = true
@@ -129,6 +134,7 @@ export function ArenaPage() {
         <Button size="sm" variant="secondary" aria-pressed={autoRun} onClick={() => setAutoRun((v) => !v)} icon={<Zap size={15} className={autoRun ? 'text-neon-cyan' : undefined} />}>
           Auto-run {autoRun ? 'on' : 'off'}
         </Button>
+        <Button size="sm" variant="secondary" aria-expanded={copilotOpen} aria-controls="copilot-panel" onClick={() => setCopilotOpen((v) => !v)} icon={<Bot size={15} className="text-[#c3a2ff]" />}>Copilot</Button>
         {project ? (
           <Button size="sm" variant="secondary" icon={<Copy size={15} />} onClick={async () => {
             try {
@@ -146,17 +152,22 @@ export function ArenaPage() {
         )}
       </header>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className={cn('grid gap-3', copilotOpen ? 'min-[1800px]:grid-cols-2' : 'lg:grid-cols-2')}>
         <SmartEditor
           files={files} onChange={change} tabs={[...ALL_TABS]} markers={markers} onRun={() => setRunToken((n) => n + 1)}
           label={project ? `Code for ${project.name}` : 'Scratchpad code'}
           className="h-[420px] lg:h-[calc(100dvh-210px)] lg:min-h-[480px]"
         />
-        <RunnerPreview files={files} autoRun={autoRun} runToken={runToken} onMarkers={setMarkers} className="h-[460px] lg:h-[calc(100dvh-210px)] lg:min-h-[480px]" />
+        <RunnerPreview files={files} autoRun={autoRun} runToken={runToken} onMarkers={setMarkers} onConsole={(l) => { consoleLines.current = l }} className="h-[460px] lg:h-[calc(100dvh-210px)] lg:min-h-[480px]" />
       </div>
       <p className="text-xs text-dim">
-        Your code runs in an isolated, offline sandbox. <code className="font-mono">fetch</code> reaches only the practice City API at <code className="font-mono">/api/…</code>. AI Copilot help arrives in build phase 5.
+        Your code runs in an isolated, offline sandbox. <code className="font-mono">fetch</code> reaches only the practice City API at <code className="font-mono">/api/…</code>. Copilot can explain, debug and review it.
       </p>
+
+      <CopilotPanel
+        open={copilotOpen} onClose={() => setCopilotOpen(false)} kind="arena"
+        getContext={() => ({ kind: 'arena', title: project?.name ?? 'Scratchpad', console: consoleLines.current, files: { html: latestFiles.current.html, css: latestFiles.current.css, js: latestFiles.current.js ?? '' } })}
+      />
 
       <NewProjectDialog
         open={dialog === 'save'} onClose={() => setDialog(null)} files={files} template={scratchTemplate}
