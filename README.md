@@ -4,7 +4,10 @@
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://localhost:5173
+npm test           # unit tests
+npm run test:e2e   # browser tests (desktop + phone)
 ```
 
-See `CLAUDE.md` for architecture and conventions, and `PROJECT_PROGRESS.md` for current status.
+- Architecture and conventions: `CLAUDE.md`. Current status: `PROJECT_PROGRESS.md`.
+- Deploy to Vercel: `docs/DEPLOY.md`. Backend setup: `docs/BACKEND.md`. What was tested and how: `docs/VERIFICATION.md`.

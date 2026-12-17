@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.0 — 2026-12-17 · Phase 9: Testing, quality & deployment
+- **Ready to go online**: DevQuest can be deployed to Vercel for free with one import; deep links work, and every page is
+  served with strict security headers (a Content Security Policy, no framing, no MIME sniffing). Guide: `docs/DEPLOY.md`.
+- **Friendlier errors**: if a screen fails to load (for example right after an update, or offline before it was saved on
+  the device), DevQuest refreshes once and otherwise shows a clear message with *Reload* and *Dashboard*, instead of a blank page.
+  The rest of the app keeps working.
+- **Accessibility**: every screen passes an automated WCAG 2.2 AA audit on desktop and phone. Screen readers now hear the
+  same names you see on mission cards, world-map islands, the search button and the touch key bar, and code samples that
+  scroll sideways can be scrolled with the keyboard.
+- **Tested end to end**: an automated browser test suite now plays missions, checks XP and unlocking, the code sandbox's
+  isolation, offline mode, phone layouts, errors and load size on every run. Results: `docs/VERIFICATION.md`.
+
 ## 0.8.0 — 2026-12-17 · Phase 8: Mobile & PWA
 - **Install DevQuest as an app** on Android, iPhone/iPad, Windows, macOS and Chromebooks. It opens full-screen from your
   home screen or dock, with shortcuts to Missions, the Code Arena and the World Map. Settings → *Install & offline* shows how

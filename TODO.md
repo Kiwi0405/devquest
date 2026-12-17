@@ -18,7 +18,8 @@
       `supabase/dashboard/game-function.ts` → Deploy. Keep "Enforce JWT verification" OFF.
 - [ ] Create a character as a member and clear a mission (first mission saved to the live account)
 - [ ] Before inviting other learners: custom SMTP (free tier) for sign-up/reset emails; Turnstile captcha.
-- [ ] When deploying (Phase 9): set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel (both public).
+- [ ] **Deploy to Vercel** (Phase 9): follow `docs/DEPLOY.md`: import the repo, set `VITE_SUPABASE_URL` and
+      `VITE_SUPABASE_PUBLISHABLE_KEY` (both public), add the Vercel address to Supabase Auth Site URL + Redirect URLs, run the live checks.
 
 ## Phase 3: Curriculum & game engine ✅ (2026-12-15)
 - [x] Content model, Foundation Forest (19 missions + boss), sandboxed HTML/CSS evaluator, game engine, mission player,
@@ -57,8 +58,12 @@
 - [x] Mobile Code Arena tabs + Options sheet; mission/boss phone tabs; tablet side-by-side; touch key bar; 16px touch font
 - [x] Unit tests, guest offline e2e, member offline e2e (local stack), Phase 7 account e2e re-run, /__verify
 
-## Later phases
-- Phase 9: test suite expansion (move Playwright scripts into the repo), a11y audit, performance, error handling, Vercel deploy
+## Phase 9: Testing, quality & deployment ✅ verified locally (2026-12-17)
+- [x] Playwright e2e suite in the repo (desktop + phone), backend API check script (local stack only)
+- [x] axe WCAG 2.2 AA audit: 0 violations after fixes; keyboard checks
+- [x] Error boundaries + chunk-load recovery; performance budget; security headers + CSP verified with no violations
+- [x] `vercel.json`, `docs/DEPLOY.md`, `docs/VERIFICATION.md`
+- [ ] Vercel deploy (owner) + live checks; Lighthouse on the live URL; Safari/iOS check; manual screen-reader pass
 
 ## Improvements / tech debt
 - [ ] Copilot inline completion (ghost text) if a provider's free tier allows it
@@ -68,7 +73,8 @@
 - [ ] Main chunk ~191 KB gzip: evaluate swapping Motion for CSS transitions in the shell
 - [ ] Cosmetic coin shop (character accents/frames), so coins have a use
 - [ ] Re-run HTML/CSS and JS checks in an isolated server-side runner before awarding XP (never on the app server)
-- [ ] Move the ad-hoc Playwright scripts (p3 flow + /__verify) into the repo as an e2e suite
+- [ ] Port the account + member-offline browser flows into `tests/e2e` (opt-in, local stack) and `/__verify` into CI
+- [ ] CI (GitHub Actions, free minutes): unit + typecheck + build + e2e on every push
 - [ ] Quiz: unseen-first question ordering across replays (CodeMaster idea)
 - [ ] Map: remember the last pan/zoom per session; minimap on large screens
 - [ ] Contrast audit of `faint` text usage

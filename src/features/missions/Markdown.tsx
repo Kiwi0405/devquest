@@ -78,7 +78,7 @@ export function CodeBlock({ code, language }: { code: string; language: string }
         <span>{language === 'css' ? 'styles.css' : 'index.html'}</span>
         <span>Example</span>
       </figcaption>
-      <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-ink/90"><code>{code}</code></pre>
+      <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-ink/90"><code>{code}</code></pre>
     </figure>
   )
 }

@@ -16,12 +16,12 @@ export function MissionCard({ mission, state, index, onOpen }: { mission: Missio
   return (
     <button
       onClick={onOpen}
-      aria-label={`Mission ${index}: ${mission.title}. ${meta.label}, ${mission.difficulty}, ${mission.xp} XP. ${state}. Open briefing.`}
       className={cn(
         'group relative flex w-full flex-col rounded-xl border p-4 text-left transition-all hover:-translate-y-0.5',
         state === 'available' ? 'border-neon-purple/60 bg-neon-purple/10 shadow-glow-purple' : state === 'completed' ? 'border-neon-green/40 bg-neon-green/5' : 'border-line bg-void/30 hover:border-line-strong',
       )}
     >
+      <span className="sr-only">Mission {index}: </span>
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider" style={{ color: meta.color }}>
           <meta.icon size={13} /> {meta.label}

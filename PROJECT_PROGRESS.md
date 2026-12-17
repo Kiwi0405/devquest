@@ -427,10 +427,40 @@ showed "Signed in as" her address.
 - If two devices clear the same mission while one is offline, the later sync is practice (no double XP), as designed.
 - iOS: no install prompt API; the steps are shown instead. Safari may evict offline data after weeks without use.
 
+## Phase 9: Testing, quality & deployment ✅ verified locally (2026-12-17). Vercel deploy is the owner's step.
+**Built**
+- **E2E suite in the repo** (`tests/e2e/`, `playwright.config.ts`, `npm run test:e2e`): 18 tests × desktop + phone = 35
+  runs (1 desktop skip for a phone-only test). Builds without Supabase settings (`build:e2e`), serves `dist-e2e` with the
+  Vercel headers (`scripts/serve-dist.mjs`). Specs: missions/XP/unlocking, sandbox + header security, Copilot without a
+  server, layout (15 screens, no sideways scroll), offline, error screens, axe accessibility, performance budget.
+  `tests/backend/game-api.mjs` (local stack only) is the backend API check from Phase 7, now in the repo.
+- **Error handling** (`features/errors/`): route `errorElement` inside the app shell (and one at the root), `RootErrorBoundary`
+  around the providers. A failed code-chunk load (new deploy or offline) reloads once per minute at most, then shows a
+  recoverable screen (Reload / Dashboard) with a learner-facing message; stack traces in development only.
+- **Hosting config**: `vercel.json` (SPA rewrite, CSP and security headers, immutable `/assets`, no-cache for `sw.js`,
+  workbox, `index.html` and the manifest). Deploy guide `docs/DEPLOY.md`.
+- **Accessibility fixes from the axe audit**: the HUD search button's name now matches its text (and declares Ctrl/⌘+K);
+  mission cards are named by their visible content (plus a hidden "Mission N:"); world-map labels are drawn outside the
+  island buttons (hidden from assistive tech, clicks pass through); the touch key bar's Tab key is "Tab (indent)";
+  scrollable code blocks (Cyber, quizzes, lessons, Copilot answers) are keyboard-focusable.
+- Tooling: `@playwright/test` 1.63 (matches the preinstalled Chromium), `@axe-core/playwright` (playwright-core pinned to
+  1.63 via `overrides`), `tests/tsconfig.json` in the type-check build, Vitest ignores `tests/e2e`.
+
+**Verified** (full matrix in `docs/VERIFICATION.md`)
+- Unit 159/159; typecheck; lint (0 errors, 15 existing warnings); build (main 200 KB gzip, precache 80 entries / 2.8 MB).
+- E2E 35/35 passed: axe WCAG 2.2 AA 0 violations on 15 screens + onboarding (desktop + phone); no CSP violations or
+  console errors on 11 screens incl. the Arena with Monaco; sandbox isolation probes; first-load JS 610 KB raw / 4 files,
+  no Monaco/Supabase/Copilot code on first load.
+- Local Supabase stack: RLS suite passed; backend API 30/30; account browser flow 28/28; member offline 17/17.
+  `/__verify`: 49 exercises, 0 failing.
+
+**Not verified yet**: the Vercel deploy itself (owner's account), the owner's live-account mission clears, Safari/Firefox
+and real devices, a manual screen-reader pass.
+
 ## Exact next steps
-1. Owner: the `game` function was redeployed with the Phase 8 fix (2026-12-17; it answers with DevQuest's own 401 and CORS
-   204 from outside). Still to do: create a character while signed in and clear missions 1–3 of Foundation Forest
-   (mission 3 is quiz-only, which exercises the fix) to confirm saves on the live account.
-2. Phase 9 (Testing, quality & deployment): move the Playwright scripts into the repo as an e2e suite, accessibility audit,
-   performance, error handling review, deploy to Vercel (set the two `VITE_SUPABASE_*` variables, add the Vercel URL to
-   Supabase Auth's Site URL / redirect list).
+1. Owner: deploy to Vercel following `docs/DEPLOY.md` (import the repo, set `VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_PUBLISHABLE_KEY`, then add the Vercel address to Supabase Auth's Site URL and Redirect URLs), and run the
+   six live checks at the end of that guide.
+2. Owner: while signed in, create a character and clear Foundation Forest missions 1–3 on the live account.
+3. After the deploy: run Lighthouse on the live URL and record the scores in `docs/VERIFICATION.md`; try Safari on an iPhone.
+4. All nine phases of the master plan are built. Next work comes from `TODO.md` → Improvements (owner to prioritise).

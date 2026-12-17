@@ -9,6 +9,7 @@ import { Logo } from '@/design/components/Logo'
 import { useAccount } from '@/features/account/AccountContext'
 import { LogoMark } from '@/design/components/Logo'
 import { Starfield } from '@/design/components/Starfield'
+import { RouteError } from '@/features/errors/ErrorScreens'
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage'
 import { usePlayer } from '@/features/player/PlayerContext'
 import { DashboardPage } from '@/pages/DashboardPage'
@@ -99,14 +100,15 @@ const builtRoutes = new Set(['/', '/account', '/settings', '/map', '/profile', '
 // Hash routing for hosts that only serve a single file (the shareable preview build).
 const createRouter = import.meta.env.VITE_HASH_ROUTER === '1' ? createHashRouter : createBrowserRouter
 
-const router = createRouter([{ element: <Root />, children: [
+const router = createRouter([{ element: <Root />, errorElement: <div className="min-h-dvh p-4"><RouteError /></div>, children: [
   ...(import.meta.env.DEV ? [{ path: '/__gallery', element: page(<GalleryPage />) }, { path: '/__verify', element: page(<VerifyPage />) }] : []),
   { path: '/onboarding', element: <Gate need="no-profile"><OnboardingPage /></Gate> },
   { path: '/account', element: <AccountLayout />, children: [{ index: true, element: page(<AccountPage />) }] },
   {
     path: '/',
     element: <Gate need="profile"><AppShell /></Gate>,
-    children: [
+    // errors in a screen render inside the shell, so navigation keeps working
+    children: [{ errorElement: <RouteError />, children: [
       { index: true, element: <DashboardPage /> },
       { path: 'settings', element: page(<SettingsPage />) },
       { path: 'map', element: page(<WorldMapPage />) },
@@ -123,7 +125,7 @@ const router = createRouter([{ element: <Root />, children: [
       { path: 'cyber', element: page(<CyberPage />) },
       ...NAV_ITEMS.filter((n) => !builtRoutes.has(n.to)).map((n) => ({ path: n.to.slice(1), element: <InDevelopmentPage item={n} /> })),
       { path: '*', element: <NotFoundPage /> },
-    ],
+    ] }],
   },
 ] }])
 

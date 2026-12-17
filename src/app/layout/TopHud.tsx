@@ -36,11 +36,11 @@ export function TopHud({ onOpenSearch }: { onOpenSearch(): void }) {
         <button
           onClick={onOpenSearch}
           className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-surface/60 px-4 text-left text-sm text-faint hover:border-line-strong sm:max-w-md xl:mx-auto"
-          aria-label="Search DevQuest"
+          aria-keyshortcuts="Control+K Meta+K"
         >
           <Search size={17} />
           <span className="truncate">Search worlds, pages…</span>
-          <kbd className="ml-auto hidden rounded-md border border-line-strong px-1.5 py-0.5 font-mono text-[10px] text-faint sm:inline">{isMac ? '⌘' : 'Ctrl'} K</kbd>
+          <kbd aria-hidden="true" className="ml-auto hidden rounded-md border border-line-strong px-1.5 py-0.5 font-mono text-[10px] text-faint sm:inline">{isMac ? '⌘' : 'Ctrl'} K</kbd>
         </button>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-2.5 xl:ml-0">

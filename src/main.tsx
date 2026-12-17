@@ -6,6 +6,7 @@ import { LocalRepository } from '@/data/localRepository'
 import { pickStorage } from '@/data/memoryStorage'
 import { AccountProvider } from '@/features/account/AccountContext'
 import { SaveBoot } from '@/features/account/SaveBoot'
+import { RootErrorBoundary } from '@/features/errors/ErrorScreens'
 import '@/features/pwa/pwaStore' // listens for the browser's install prompt from the first moment
 import { PwaToasts } from '@/features/pwa/PwaToasts'
 import { registerServiceWorker } from '@/features/pwa/register'
@@ -21,11 +22,13 @@ createRoot(document.getElementById('root')!).render(
         This browser blocks saving here, so your progress lasts only until you close the page.
       </p>
     )}
-    <AccountProvider deviceSave={deviceSave}>
-      <SaveBoot>
-        <App />
-      </SaveBoot>
-    </AccountProvider>
+    <RootErrorBoundary>
+      <AccountProvider deviceSave={deviceSave}>
+        <SaveBoot>
+          <App />
+        </SaveBoot>
+      </AccountProvider>
+    </RootErrorBoundary>
     <PwaToasts />
   </StrictMode>,
 )

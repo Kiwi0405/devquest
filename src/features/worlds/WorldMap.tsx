@@ -1,5 +1,5 @@
 import { Lock, Minus, Plus, Scan } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import type { PlayerProgress } from '@/data/types'
 import type { World, WorldId } from '@/curriculum/types'
 import { CharacterAvatar } from '@/features/characters/CharacterAvatar'
@@ -198,8 +198,8 @@ export function WorldMap({ worlds, progress, character, tier, selected, onSelect
             const step = w.id === current.id ? curStep : null
             const outline = islandPath(t)
             return (
+              <Fragment key={w.id}>
               <g
-                key={w.id}
                 role="button"
                 tabIndex={0}
                 aria-pressed={isSel}
@@ -234,7 +234,6 @@ export function WorldMap({ worlds, progress, character, tier, selected, onSelect
                     <g key={chapter.id}>
                       {ci > 0 && <line x1={checkpoints[ci - 1].x} y1={checkpoints[ci - 1].y} x2={p.x} y2={p.y} stroke={unlocked ? w.accent : '#2a3150'} strokeOpacity="0.55" strokeWidth="2" strokeDasharray="4 5" />}
                       <circle cx={p.x} cy={p.y} r="14" fill={fill} stroke={unlocked ? (active ? '#e2d4ff' : w.accent) : '#3a4266'} strokeWidth="2.5" filter={active ? 'url(#map-glow)' : undefined} />
-                      <text x={p.x} y={p.y + 4.5} textAnchor="middle" fontSize="13" fontWeight="700" fontFamily="JetBrains Mono Variable, monospace" fill={done ? '#0a0c1a' : '#e8edff'}>{ci + 1}</text>
                     </g>
                   )
                 })}
@@ -249,11 +248,6 @@ export function WorldMap({ worlds, progress, character, tier, selected, onSelect
                 {/* Name plate */}
                 <g transform={`translate(${t.cx} ${t.cy - t.ry - 16})`}>
                   <rect x={-158} y={-28} width={316} height={44} rx="10" fill="#0c1020" fillOpacity="0.92" stroke={isSel ? '#ff4fd8' : unlocked ? w.accent : '#3a4266'} strokeOpacity="0.8" />
-                  <text x="-142" y="1" fontSize="17" fontFamily="JetBrains Mono Variable, monospace" fill={unlocked ? w.accent : '#6f7aa0'}>{String(w.order).padStart(2, '0')}</text>
-                  <text x="-110" y="1" fontSize="17" fontWeight="700" fontFamily="Poppins, sans-serif" letterSpacing="0.5" fill={unlocked ? '#e8edff' : '#8e9ac0'}>{w.name.toUpperCase()}</text>
-                  {unlocked ? (
-                    <text x="144" y="1" textAnchor="end" fontSize="16" fontFamily="JetBrains Mono Variable, monospace" fill="#a3aed0">{Math.round(stats.ratio * 100)}%</text>
-                  ) : null}
                 </g>
 
                 {!unlocked && (
@@ -263,8 +257,22 @@ export function WorldMap({ worlds, progress, character, tier, selected, onSelect
                     <path d="M-5.5,-3 v-4 a5.5,5.5 0 0,1 11,0 v4" fill="none" stroke="#a3aed0" strokeWidth="3" />
                   </g>
                 )}
-
               </g>
+              {/* Labels drawn over the island. The button's aria-label already names it, so these stay out of the
+                  accessibility tree (and let clicks through to the island). */}
+              <g aria-hidden="true" pointerEvents="none">
+                {checkpoints.map((p, ci) => (
+                  <text key={ci} x={p.x} y={p.y + 4.5} textAnchor="middle" fontSize="13" fontWeight="700" fontFamily="JetBrains Mono Variable, monospace" fill={chapterDone(w.chapters[ci], progress) ? '#0a0c1a' : '#e8edff'}>{ci + 1}</text>
+                ))}
+                <g transform={`translate(${t.cx} ${t.cy - t.ry - 16})`}>
+                  <text x="-142" y="1" fontSize="17" fontFamily="JetBrains Mono Variable, monospace" fill={unlocked ? w.accent : '#6f7aa0'}>{String(w.order).padStart(2, '0')}</text>
+                  <text x="-110" y="1" fontSize="17" fontWeight="700" fontFamily="Poppins, sans-serif" letterSpacing="0.5" fill={unlocked ? '#e8edff' : '#8e9ac0'}>{w.name.toUpperCase()}</text>
+                  {unlocked ? (
+                    <text x="144" y="1" textAnchor="end" fontSize="16" fontFamily="JetBrains Mono Variable, monospace" fill="#a3aed0">{Math.round(stats.ratio * 100)}%</text>
+                  ) : null}
+                </g>
+              </g>
+              </Fragment>
             )
           })}
 

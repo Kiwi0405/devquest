@@ -13,7 +13,7 @@ export function CopilotAnswer({ source }: { source: string }) {
         ) : (
           <figure key={i} className="overflow-hidden rounded-lg border border-line bg-code-bg">
             {p.lang && <figcaption className="border-b border-line px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-dim">{LANG_LABEL[p.lang] ?? p.lang}</figcaption>}
-            <pre className="overflow-x-auto p-3 font-mono text-[12.5px] leading-relaxed text-ink/90"><code>{p.code}</code></pre>
+            <pre tabIndex={0} className="overflow-x-auto p-3 font-mono text-[12.5px] leading-relaxed text-ink/90"><code>{p.code}</code></pre>
           </figure>
         ),
       )}

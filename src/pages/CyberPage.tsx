@@ -249,7 +249,7 @@ function CodeCard({ label, tone, language, code }: { label: string; tone: 'red' 
       <figcaption className={cn('flex items-center justify-between px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider', tone === 'red' ? 'bg-neon-red/10 text-[#ff8a9a]' : 'bg-neon-green/10 text-neon-green')}>
         {label}<span className="text-dim">{language}</span>
       </figcaption>
-      <pre className="overflow-x-auto bg-night p-3 font-mono text-[13px] leading-relaxed text-ink"><code>{code}</code></pre>
+      <pre tabIndex={0} className="overflow-x-auto bg-night p-3 font-mono text-[13px] leading-relaxed text-ink"><code>{code}</code></pre>
     </figure>
   )
 }

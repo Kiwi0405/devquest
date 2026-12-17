@@ -155,7 +155,7 @@ export function CodeEditor({ files, onChange, tabs = ['html', 'css'], className,
               // pointerdown + preventDefault keeps focus (and the on-screen keyboard) in the editor
               onPointerDown={(e) => { e.preventDefault(); insertKey(k) }}
               onClick={(e) => { if (e.detail === 0) insertKey(k) }}
-              aria-label={k === 'Tab' ? 'Indent' : `Insert ${k}`}
+              aria-label={k === 'Tab' ? 'Tab (indent)' : `Insert ${k}`}
               className={cn('h-9 shrink-0 rounded-lg border border-line bg-raised font-mono text-[15px] text-ink active:border-neon-cyan/70 active:bg-neon-cyan/15', k === 'Tab' ? 'px-3 text-xs' : 'min-w-9 px-2')}
             >
               {k === 'Tab' ? '⇥ Tab' : k}

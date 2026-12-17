@@ -37,6 +37,11 @@ src/
   lib/            small helpers (cn, validation, time, supabase.ts = lazy supabase-js client + storedUser())
   pages/          route-level screens (heavier ones are lazy-loaded in app/App.tsx)
   dev/            dev-only tools (art gallery), never shipped
+  features/errors/  route errorElement (RouteError) + RootErrorBoundary; chunk-load recovery (reload once per minute)
+tests/
+  e2e/            Playwright suite (desktop + phone projects) against a production build served with vercel.json headers
+  backend/        game-api.mjs: backend API checks, local Supabase stack only (refuses hosted URLs)
+vercel.json       hosting: SPA rewrite, CSP + security headers, caching; scripts/serve-dist.mjs serves dist with the same headers
 ```
 - **Persistence boundary:** all reads/writes go through `data/repository.ts`. Guests use `LocalRepository` (device storage).
   Signed-in members use `SupabaseRepository`, and **Supabase is the source of truth for members**: never keep member progress
@@ -76,6 +81,14 @@ src/
   through the `game` function on reconnect (the server stays the judge). Errors: `OfflineError` (queue), `RetryLaterError`
   and `SignInRequiredError` (keep queue, retry), other `RepositoryError` (drop + report). Every request first calls
   `ensureSession()`: never send account requests with only the public key. Never treat the snapshot as the source of truth.
+- **Hosting & headers (Phase 9):** Vercel (owner's own account, Hobby). `vercel.json` sets the CSP: `script-src 'self'
+  'unsafe-inline'` is required because the learner `srcdoc` sandboxes inherit the app's CSP and run inline scripts
+  (rationale in `docs/VERIFICATION.md`); never add `unsafe-eval`. `connect-src` allows only `https://*.supabase.co`.
+  If you add a new external host or worker type, update `vercel.json` and run `npm run test:e2e` (it fails on CSP violations).
+- **Testing (Phase 9):** `npm run test:e2e` builds without Supabase settings (`build:e2e` → `dist-e2e/`) so tests can never
+  reach a real project. New screens: add them to the route lists in `tests/e2e/a11y.spec.ts` and `layout.spec.ts`
+  (axe WCAG 2.2 AA must report 0 violations; no sideways scrolling). Verification matrix: `docs/VERIFICATION.md`.
+  Deploy guide: `docs/DEPLOY.md`.
 - **Mobile layouts:** phones (< 768px, `PHONE_QUERY` in `lib/useMediaQuery.ts`) get `SegmentedTabs` for Code/Preview/Console
   (Arena) and Task/Code/Preview (missions) with all panes kept mounted; secondary actions go in a bottom sheet (`<Dialog sheet>`).
   Tablets show editor and preview side by side from `md`.
@@ -132,7 +145,8 @@ Dev-only gallery of all art at `/__gallery`.
   Unbuilt screens render `InDevelopmentPage` saying which phase ships them.
 - Every async UI has loading, empty, success and error states.
 - Validate input at the UI **and** in the repository (and later DB constraints). Shared rules live in `lib/validation.ts`.
-- Pure logic gets Vitest tests next to the file (`*.test.ts`). Run `npm test`, `npm run typecheck`, `npm run build` before committing.
+- Pure logic gets Vitest tests next to the file (`*.test.ts`). Run `npm test`, `npm run typecheck`, `npm run build` before committing,
+  and `npm run test:e2e` for UI changes.
 - Accessibility: semantic landmarks, labelled controls, keyboard support (radiogroups use arrow keys), visible focus ring.
 - Never commit secrets. `.env.local` is gitignored; document variables in `.env.example`.
 - Commit messages: imperative mood, one per verified phase/milestone at minimum.
@@ -145,4 +159,5 @@ npm test           # vitest unit tests
 npm run typecheck
 npm run build
 npm run build:backend   # regenerate supabase/seed.sql + supabase/dashboard paste-in files
+npm run test:e2e   # Playwright e2e (builds dist-e2e, serves it with the Vercel headers on :4173)
 ```

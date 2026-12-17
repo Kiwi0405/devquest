@@ -68,7 +68,7 @@ export function QuizStep({ title, questions, passRatio, onResult }: { title: str
             <li key={`${q.id}-${attempt}`}>
               <fieldset className="rounded-xl border border-line bg-void/30 p-4" disabled={checked || locked[q.id]}>
                 <legend className="px-1 font-display font-semibold text-ink"><span className="mr-2 font-mono text-sm text-neon-cyan">Q{qi + 1}</span>{q.prompt}</legend>
-                {q.code && <pre className="mt-2 overflow-x-auto rounded-lg border border-line bg-code-bg p-3 font-mono text-[13px] text-ink/90">{q.code}</pre>}
+                {q.code && <pre tabIndex={0} className="mt-2 overflow-x-auto rounded-lg border border-line bg-code-bg p-3 font-mono text-[13px] text-ink/90">{q.code}</pre>}
                 <div className="mt-3 grid gap-2">
                   {orders[q.id].map((oi) => {
                     const selected = chosen === oi
