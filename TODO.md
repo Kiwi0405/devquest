@@ -14,7 +14,7 @@
       `supabase/dashboard/game-function.ts`, then turn OFF "Enforce JWT verification"; Authentication → URL Configuration:
       Site URL `http://localhost:5173`, redirect `http://localhost:5173/**`. Steps in `docs/BACKEND.md`.
 - [x] First real sign-up in the app, email confirmed (2026-12-17)
-- [ ] **Redeploy the `game` function** (Phase 8 fix for quiz-only missions): Edge Functions → `game` → Code → replace with
+- [x] **Redeploy the `game` function** (Phase 8 fix for quiz-only missions), done by the owner 2026-12-17: Edge Functions → `game` → Code → replace with
       `supabase/dashboard/game-function.ts` → Deploy. Keep "Enforce JWT verification" OFF.
 - [ ] Create a character as a member and clear a mission (first mission saved to the live account)
 - [ ] Before inviting other learners: custom SMTP (free tier) for sign-up/reset emails; Turnstile captcha.

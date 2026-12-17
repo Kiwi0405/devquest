@@ -428,8 +428,9 @@ showed "Signed in as" her address.
 - iOS: no install prompt API; the steps are shown instead. Safari may evict offline data after weeks without use.
 
 ## Exact next steps
-1. Owner: redeploy the `game` function from `supabase/dashboard/game-function.ts` (Edge Functions → game → Code → paste →
-   Deploy; JWT verification stays OFF). Then create a character in the app and clear a mission while signed in.
+1. Owner: the `game` function was redeployed with the Phase 8 fix (2026-12-17; it answers with DevQuest's own 401 and CORS
+   204 from outside). Still to do: create a character while signed in and clear missions 1–3 of Foundation Forest
+   (mission 3 is quiz-only, which exercises the fix) to confirm saves on the live account.
 2. Phase 9 (Testing, quality & deployment): move the Playwright scripts into the repo as an e2e suite, accessibility audit,
    performance, error handling review, deploy to Vercel (set the two `VITE_SUPABASE_*` variables, add the Vercel URL to
    Supabase Auth's Site URL / redirect list).
