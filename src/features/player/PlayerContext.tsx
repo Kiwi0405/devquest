@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { Files } from '@/curriculum/content'
 import type { Repository } from '@/data/repository'
 import type { ActivityEvent, NewProfileInput, PlayerNotification, PlayerProgress, PlayerProfile, PlayerRecords, PlayerSettings, ProfilePatch } from '@/data/types'
 import type { GameEvent, Reward } from '@/game/engine'
@@ -16,7 +17,7 @@ interface PlayerState {
   activity: ActivityEvent[]
   records: PlayerRecords
   /** Reports a verified learning event; resolves with the rewards the engine granted. */
-  recordEvent(event: GameEvent): Promise<Reward[]>
+  recordEvent(event: GameEvent, options?: { files?: Files }): Promise<Reward[]>
   createProfile(input: NewProfileInput): Promise<void>
   updateProfile(patch: ProfilePatch): Promise<void>
   updateSettings(patch: Partial<PlayerSettings>): Promise<void>
@@ -71,8 +72,8 @@ export function PlayerProvider({ repository, children }: { repository: Repositor
   const value = useMemo<PlayerState>(
     () => ({
       status, error, profile, notifications, settings, progress, activity, records, reload,
-      async recordEvent(event) {
-        const rewards = await repository.recordEvent(event)
+      async recordEvent(event, options) {
+        const rewards = await repository.recordEvent(event, options)
         const [p, pr, a, n, r] = await Promise.all([
           repository.getProfile(), repository.getProgress(), repository.listActivity(), repository.listNotifications(), repository.getRecords(),
         ])

@@ -8,6 +8,7 @@ import { Logo, LogoMark } from '@/design/components/Logo'
 import { CharacterAvatar } from '@/features/characters/CharacterAvatar'
 import { CharacterDossier, CharacterGrid } from '@/features/characters/CharacterPicker'
 import { DEFAULT_CHARACTER_ID, getCharacter } from '@/features/characters/characters'
+import { AccountChoices } from '@/features/account/AccountChoices'
 import { usePlayer } from '@/features/player/PlayerContext'
 import { RANKS } from '@/game/levels'
 import { NICKNAME_MAX, validateNickname } from '@/lib/validation'
@@ -92,6 +93,9 @@ export function OnboardingPage() {
               <Button size="lg" onClick={() => setStep('character')} icon={<Sparkles size={18} />}>
                 Begin your quest
               </Button>
+            </motion.div>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.9 }} className="flex w-full flex-col items-center">
+              <AccountChoices />
             </motion.div>
           </motion.section>
         )}

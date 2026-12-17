@@ -2,9 +2,9 @@ import type { WorldId } from '@/curriculum/types'
 import { WORLDS, allMissions } from '@/curriculum/worlds'
 import type { PlayerProfile, PlayerProgress } from '@/data/types'
 import { ACHIEVEMENTS } from './achievements'
-import { QUEST_BY_ID, dailyFor, dayKey, previousDay, type DailyState, type QuestId } from './dailyQuests'
+import { QUEST_BY_ID, dailyFor, dayKey, dayKeyIn, previousDay, type DailyState, type QuestId } from './dailyQuests'
 import { levelForXp, rankForLevel } from './levels'
-import { chapterDone } from './progress'
+import { chapterDone, unlockingWorld } from './progress'
 
 /**
  * The game engine: a pure function from (state, event, time) to (new state, rewards).
@@ -102,9 +102,16 @@ export function provenSkills(progress: PlayerProgress): string[] {
     .map((c) => c.id)
 }
 
-export function applyEvent(prev: GameState, event: GameEvent, now: Date, newId: () => string): EngineResult {
+export interface EngineOptions {
+  /** IANA time zone for the learner's calendar day (streaks, daily quests). Defaults to the runtime's own zone. */
+  timeZone?: string
+  /** Set false to leave daily quests untouched (used when importing a guest save). */
+  dailyQuests?: boolean
+}
+
+export function applyEvent(prev: GameState, event: GameEvent, now: Date, newId: () => string, options: EngineOptions = {}): EngineResult {
   const at = now.toISOString()
-  const today = dayKey(now)
+  const today = options.timeZone ? dayKeyIn(now, options.timeZone) : dayKey(now)
   const rewards: Reward[] = []
   const state: GameState = {
     profile: { ...prev.profile, streak: { ...prev.profile.streak }, updatedAt: at },
@@ -162,8 +169,9 @@ export function applyEvent(prev: GameState, event: GameEvent, now: Date, newId: 
       state.progress.bossesDefeated[world.id] = at
       xpGained = world.boss.xp
       credit('xp', xpGained, `Boss defeated: ${world.boss.name}`)
-      const next = WORLDS[index + 1]
-      if (next) rewards.push({ kind: 'unlock', worldId: next.id, name: next.name })
+      for (const next of WORLDS) {
+        if (unlockingWorld(WORLDS, next)?.id === world.id) rewards.push({ kind: 'unlock', worldId: next.id, name: next.name })
+      }
     } else {
       rewards.push({ kind: 'practice' })
     }
@@ -181,7 +189,7 @@ export function applyEvent(prev: GameState, event: GameEvent, now: Date, newId: 
   }
 
   // ── daily quests ──
-  for (const q of state.daily!.quests) {
+  for (const q of options.dailyQuests === false ? [] : state.daily!.quests) {
     const n = questTicks[q.id]
     if (!n || q.done) continue
     const def = QUEST_BY_ID.get(q.id)!

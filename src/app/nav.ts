@@ -1,5 +1,5 @@
 import {
-  Award, Code2, FolderGit2, LayoutDashboard, Map, Settings, ShieldHalf, Swords, User, Workflow, type LucideIcon,
+  Award, Cloud, Code2, FolderGit2, LayoutDashboard, Map, Settings, ShieldHalf, Swords, User, Workflow, type LucideIcon,
 } from 'lucide-react'
 
 export interface NavItem {
@@ -23,6 +23,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/skills', label: 'Skill Tree', icon: Workflow, phase: 3, description: 'Skills unlock only when you prove them in practice.' },
   { to: '/achievements', label: 'Achievements', icon: Award, phase: 3, description: 'Badges, milestones and cosmetic rewards you have earned.' },
   { to: '/profile', label: 'Developer Profile', icon: User, phase: 2, description: 'Your character, rank, stats and learning history.' },
+  { to: '/account', label: 'Account', icon: Cloud, phase: 7, description: 'Sign in to save your progress to your account and continue on any device.' },
   { to: '/settings', label: 'Settings', icon: Settings, phase: 1, description: 'Character, nickname, motion and data preferences.' },
 ]
 

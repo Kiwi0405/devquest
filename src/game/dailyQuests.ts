@@ -40,6 +40,22 @@ export function dayKey(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
+/** The calendar day (YYYY-MM-DD) in an IANA time zone. Throws RangeError for an unknown zone. */
+export function dayKeyIn(date: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+}
+
+/** True if the runtime knows this IANA time zone. */
+export function isTimeZone(tz: unknown): tz is string {
+  if (typeof tz !== 'string' || tz.length < 1 || tz.length > 64) return false
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function previousDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number)
   return dayKey(new Date(y, m - 1, d - 1))

@@ -7,7 +7,7 @@ import { Panel, SectionTitle } from '@/design/components/Panel'
 import { CharacterAvatar } from '@/features/characters/CharacterAvatar'
 import { CharacterDossier, CharacterGrid } from '@/features/characters/CharacterPicker'
 import { getCharacter } from '@/features/characters/characters'
-import { usePlayer, useProfile } from '@/features/player/PlayerContext'
+import { usePlayer, useProfile, useRepository } from '@/features/player/PlayerContext'
 import { levelForXp, rankForLevel } from '@/game/levels'
 import { cn } from '@/lib/cn'
 import { NICKNAME_MAX, validateNickname } from '@/lib/validation'
@@ -15,6 +15,7 @@ import { NICKNAME_MAX, validateNickname } from '@/lib/validation'
 export function SettingsPage() {
   const profile = useProfile()
   const { settings, updateProfile, updateSettings, resetAll } = usePlayer()
+  const onAccount = useRepository().kind === 'account'
   const navigate = useNavigate()
   const tier = rankForLevel(levelForXp(profile.xp)).tier
   const character = getCharacter(profile.characterId)
@@ -26,6 +27,7 @@ export function SettingsPage() {
   const [nickError, setNickError] = useState<string | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
   const [confirmText, setConfirmText] = useState('')
+  const [resetError, setResetError] = useState<string | null>(null)
 
   const saveNickname = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -107,7 +109,11 @@ export function SettingsPage() {
 
       <Panel className="border-neon-red/30 p-5 sm:p-6">
         <SectionTitle eyebrow="Danger zone" title="Reset save data" />
-        <p className="text-sm text-dim">Deletes your character, nickname and all progress stored on this device. This cannot be undone.</p>
+        <p className="text-sm text-dim">
+          {onAccount
+            ? 'Deletes your character and everything in your account: progress, XP, coins, achievements, projects, drafts and Copilot conversations. Your sign-in stays. This cannot be undone.'
+            : 'Deletes your character, nickname and all progress stored on this device. This cannot be undone.'}
+        </p>
         <Button variant="danger" className="mt-4" icon={<RotateCcw size={16} />} onClick={() => { setConfirmText(''); setResetOpen(true) }}>
           Reset everything
         </Button>
@@ -126,13 +132,24 @@ export function SettingsPage() {
         </div>
       </Dialog>
 
-      <Dialog open={resetOpen} onClose={() => setResetOpen(false)} title="Reset all save data?" className="w-[min(460px,calc(100vw-24px))]">
+      <Dialog open={resetOpen} onClose={() => setResetOpen(false)} title={onAccount ? 'Reset your account save?' : 'Reset all save data?'} className="w-[min(460px,calc(100vw-24px))]">
         <form
-          onSubmit={async (e) => { e.preventDefault(); if (confirmText !== 'RESET') return; await resetAll(); navigate('/onboarding', { replace: true }) }}
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (confirmText !== 'RESET') return
+            setResetError(null)
+            try {
+              await resetAll()
+              navigate('/onboarding', { replace: true })
+            } catch (err) {
+              setResetError(err instanceof Error ? err.message : 'The reset failed. Try again.')
+            }
+          }}
         >
           <label htmlFor="reset-confirm" className="text-sm text-dim">Type <b className="font-mono text-ink">RESET</b> to confirm.</label>
           <input id="reset-confirm" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off"
             className="mt-2 h-11 w-full rounded-xl border border-line-strong bg-void/60 px-3 font-mono text-ink focus:border-neon-red/70 focus:outline-none" />
+          {resetError && <p role="alert" className="mt-3 text-sm text-[#ff8a9a]">{resetError}</p>}
           <div className="mt-5 flex justify-end gap-3">
             <Button variant="ghost" onClick={() => setResetOpen(false)}>Cancel</Button>
             <Button type="submit" variant="danger" disabled={confirmText !== 'RESET'}>Delete my save</Button>

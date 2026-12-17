@@ -4,3 +4,7 @@ project_id = "devquest"
 [functions.copilot]
 # The handler verifies the user's token itself (supports the new JWT signing keys); the legacy gateway check stays off.
 verify_jwt = false
+
+[functions.game]
+# Same reason: the handler verifies the token itself and refuses anonymous (Copilot guest) sessions.
+verify_jwt = false

@@ -27,16 +27,27 @@ src/
   game/           pure game-engine logic: levels/ranks, progress (unlocks, mission order), achievements, daily quests,
                   engine.ts (applyEvent → new state + rewards). No React, no I/O. Must be unit-tested.
   curriculum/     worlds.ts (outlines) + content.ts types + forest/*, city/*, cyber/* step content (cyber/cases.ts = /cyber case files) (lessons, quizzes, code steps with checks,
-                  hints, solutions) + missionContent.ts registry. Phase 7 adds a SQL seed generator from it.
-  data/           Repository interface + implementations. UI never touches storage directly.
-  lib/            small helpers (cn, validation, time)
+                  hints, solutions) + missionContent.ts registry. supabase/build/catalog.ts generates the DB seed from it.
+  data/           Repository interface + implementations (localRepository = guest/device save, supabaseRepository = account).
+                  UI never touches storage directly.
+  features/account/  AccountProvider (auth state, picks the repository), SaveBoot, onboarding sign-in/import card
+  lib/            small helpers (cn, validation, time, supabase.ts = lazy supabase-js client + storedUser())
   pages/          route-level screens (heavier ones are lazy-loaded in app/App.tsx)
   dev/            dev-only tools (art gallery), never shipped
 ```
-- **Persistence boundary:** all reads/writes go through `data/repository.ts`. `LocalRepository` (device storage) exists for
-  pre-account use and as the offline cache. `SupabaseRepository` (Phase 7) becomes the source of truth.
-- **Anti-cheat:** the client never sets XP/coins. `ProfilePatch` only allows cosmetic fields. From Phase 7, XP is awarded only by
-  server-side functions that verify the submission; `xp_transactions`/`coin_transactions` are append-only ledgers.
+- **Persistence boundary:** all reads/writes go through `data/repository.ts`. Guests use `LocalRepository` (device storage).
+  Signed-in members use `SupabaseRepository`, and **Supabase is the source of truth for members**: never keep member progress
+  as permanent browser state. `PlayerProvider` is keyed by the repository, so switching account remounts the game state.
+- **Anti-cheat (Phase 7, details in `docs/BACKEND.md`):** the client never sets XP/coins. Members' progress changes only
+  through the Edge Function `game` (`supabase/functions/game/`): it verifies the session (no anonymous users), re-checks the
+  rules (`src/game/rules.ts`), runs the same pure engine (`applyEvent`) and commits via the `game_commit` RPC (service role only,
+  optimistic concurrency on `profiles.version`, ledger-sum invariant). Column-level grants: learners may write only nickname,
+  character, settings, notification `read`, projects, drafts and Copilot conversations. Rate limit 20 completions/min.
+  Any change to the engine or rules must keep `handler.ts` and the client in step (both import the same `src/game` code).
+- **Database:** migrations in `supabase/migrations/`; the catalogue seed is generated from `src/curriculum` by
+  `supabase/build/catalog.ts`. `npm run build:backend` regenerates `supabase/seed.sql` and the paste-in files in
+  `supabase/dashboard/` (a test fails if they're stale). RLS suite: `supabase/tests/rls.sql` (psql). Add a new migration
+  file for schema changes; never edit an applied one.
 - **Mission content rules:** every code step needs 3 progressive hints, a solution that passes all checks and a starter
   that fails at least one. Run `/__verify` (dev only) after editing content. Bosses never reveal solutions.
   Load mission content only from lazy route chunks (MissionPage/BossPage), never from the main bundle.
@@ -69,8 +80,9 @@ src/
   2026-12-16 and paused at the owner's request. Don't restore or use it. The owner may ask the Grolify owner to delete it.
   DevQuest's real project: **DevQuest** in Kritika's account, ref **`jwtnhzwkfnczcwwbdnsa`**, Central EU (Frankfurt), Free plan.
   Claude cannot reach it with tools, so the owner deploys it from the dashboard using the generated paste-in files in
-  `supabase/dashboard/`: `copilot-setup.sql` (SQL Editor) and `copilot-function.ts` (Edge Functions editor; turn OFF JWT
-  enforcement). Rebuild them with `node scripts/bundle-copilot.mjs` after changing the function or migration; a test enforces it.
+  `supabase/dashboard/`: `copilot-setup.sql` then `accounts-setup.sql` (SQL Editor), `copilot-function.ts` and
+  `game-function.ts` (Edge Functions editor, functions `copilot` and `game`; turn OFF JWT enforcement on both).
+  Rebuild them with `npm run build:backend` after changing a function, migration or the curriculum; a test enforces it.
   The owner wants $0 spend: stay on free tiers (Supabase Free, a free-tier LLM).
 
 ## Design system (Neon Cyberpunk RPG)
@@ -116,4 +128,5 @@ npm run dev        # http://localhost:5173
 npm test           # vitest unit tests
 npm run typecheck
 npm run build
+npm run build:backend   # regenerate supabase/seed.sql + supabase/dashboard paste-in files
 ```

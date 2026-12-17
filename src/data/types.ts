@@ -96,3 +96,11 @@ export interface NewProjectInput {
   template: ProjectTemplate
   files: Files
 }
+
+/** One message in a saved Copilot conversation. */
+export interface ChatTurn { role: 'user' | 'assistant'; content: string }
+
+export const MAX_CONVERSATION_TURNS = 100
+export const MAX_TURN_CHARS = 20_000
+/** Conversation keys: letters, digits and : _ . - (matches the database check). */
+export const CONVERSATION_KEY = /^[A-Za-z0-9:_.-]{1,120}$/

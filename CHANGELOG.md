@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 — 2026-12-17 · Phase 7: Backend & user accounts
+- **Accounts**: create an account with email and password, sign in on any device, reset a forgotten password, change it
+  from the new **Account** page. Playing as a guest still works exactly as before.
+- **Bring your guest save**: after you sign up, DevQuest offers to move your character, cleared missions and Code Arena
+  projects into the account. The server replays your clears through the game rules and awards the XP itself.
+- **Server-awarded progress**: for accounts, XP, coins, achievements, skills, streaks and daily quests are awarded only by
+  DevQuest's server after it checks the game rules, and every award is recorded in a ledger. They can't be edited from the browser.
+- Your projects, mission drafts and passing code are saved to your account.
+- **Copilot remembers**: each mission, boss, Arena project and cyber case keeps its Copilot conversation, so you can pick it
+  up later. Clearing the chat also clears the saved history.
+- Fix: defeating Rogue Signal now announces both worlds it opens, Framework Kingdom and Cyber Defense HQ.
+
 ## 0.6.0 — 2026-12-17 · Phase 6: Cyber Defense HQ
 - New world: **Cyber Defense HQ**, open after you defeat Rogue Signal in JavaScript City. 15 missions across 7 chapters teach
   you to find and fix real vulnerabilities (XSS, SQL injection, validation, sessions, CSRF, password hashing, access control,

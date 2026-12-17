@@ -1,8 +1,9 @@
-import { Coins, Flame, Search } from 'lucide-react'
+import { CloudOff, Coins, Flame, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { LogoMark } from '@/design/components/Logo'
 import { CharacterAvatar } from '@/features/characters/CharacterAvatar'
 import { getCharacter } from '@/features/characters/characters'
+import { useAccount } from '@/features/account/AccountContext'
 import { useProfile } from '@/features/player/PlayerContext'
 import { levelForXp, rankForLevel } from '@/game/levels'
 import { NotificationsMenu } from './NotificationsMenu'
@@ -11,6 +12,7 @@ export function TopHud({ onOpenSearch }: { onOpenSearch(): void }) {
   const profile = useProfile()
   const rank = rankForLevel(levelForXp(profile.xp))
   const character = getCharacter(profile.characterId)
+  const account = useAccount()
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
   return (
@@ -39,6 +41,12 @@ export function TopHud({ onOpenSearch }: { onOpenSearch(): void }) {
         </button>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-2.5 xl:ml-0">
+          {account.configured && account.status === 'guest' && (
+            <Link to="/account" title="Guest save: only on this device. Create an account to keep it."
+              className="hidden h-11 items-center gap-1.5 rounded-xl border border-neon-orange/40 bg-neon-orange/10 px-3 text-sm font-medium text-ink hover:border-neon-orange/70 lg:flex">
+              <CloudOff size={16} className="text-neon-orange" /> Save progress
+            </Link>
+          )}
           <div className="hidden h-11 items-center gap-1.5 rounded-xl border border-line bg-surface/60 px-3 md:flex" title="Daily streak">
             <Flame size={16} className="text-neon-orange" />
             <span className="font-mono text-sm font-semibold">{profile.streak.current}</span>

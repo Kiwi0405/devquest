@@ -223,6 +223,7 @@ export function CyberPage() {
 
       <CopilotPanel
         open={copilotOpen} onClose={() => setCopilotOpen(false)} kind="arena"
+        historyKey={`cyber:${topic.missionId}`} historyTitle={`Cyber Defense Center: ${topic.comparison.topic}`}
         getContext={() => ({
           kind: 'mission',
           id: `cyber-center:${topic.missionId}`,

@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Lock, Map as MapIcon, Sparkles, Trophy } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import type { Files } from '@/curriculum/content'
 import { useParams } from 'react-router-dom'
 import type { Step } from '@/curriculum/content'
 import { getMissionContent } from '@/curriculum/missionContent'
@@ -40,6 +41,8 @@ function MissionPlayer({ missionId }: { missionId: string }) {
   const [index, setIndex] = useState(0)
   const [done, setDone] = useState<boolean[]>(() => steps.map((s) => s.kind === 'concept'))
   const [hintsUsed, setHintsUsed] = useState(0)
+  /** The code that last passed every check, sent with the completion for the server's audit trail. */
+  const passedFiles = useRef<Files | null>(null)
   const [solutionViewed, setSolutionViewed] = useState(false)
   const [copilotUsed, setCopilotUsed] = useState(false)
   const [score, setScore] = useState<number | undefined>(undefined)
@@ -75,7 +78,7 @@ function MissionPlayer({ missionId }: { missionId: string }) {
     setSaving(true)
     setError(null)
     try {
-      const r = await recordEvent({ type: 'mission-complete', missionId: mission.id, hintsUsed, solutionViewed, copilotUsed, score })
+      const r = await recordEvent({ type: 'mission-complete', missionId: mission.id, hintsUsed, solutionViewed, copilotUsed, score }, { files: passedFiles.current ?? undefined })
       setRewards(r)
       announce(r)
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -183,7 +186,7 @@ function MissionPlayer({ missionId }: { missionId: string }) {
             draftKey={`mission:${mission.id}:${index}`}
             starter={step.starter}
             checks={step.checks}
-            onEvaluated={(ev) => { if (ev.allPassed) markDone(index, true) }}
+            onEvaluated={(ev, files) => { if (ev.allPassed) { markDone(index, true); passedFiles.current = files } }}
             copilot={{ kind: 'mission', id: `${mission.id}:${index}`, title: `${mission.title}: ${step.title}`, instructions: step.instructions, onUsed: () => setCopilotUsed(true) }}
             brief={
               <section className="rounded-xl border border-line bg-void/30 p-4">

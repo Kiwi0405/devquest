@@ -1,18 +1,19 @@
 import { isCharacterId } from '@/features/characters/characters'
 import { codeSize, MAX_PROJECT_CHARS, MAX_PROJECTS, PROJECT_NAME_MAX, validateNickname, validateProjectName } from '@/lib/validation'
 import type { Files } from '@/curriculum/content'
-import { WORLDS } from '@/curriculum/worlds'
 import { dailyFor, dayKey, type DailyState } from '@/game/dailyQuests'
-import { applyEvent, GameRuleError, locateMission, type GameEvent, type LedgerEntry, type Reward } from '@/game/engine'
-import { bossAvailable, isWorldUnlocked, missionState } from '@/game/progress'
+import { applyEvent, GameRuleError, type GameEvent, type LedgerEntry, type Reward } from '@/game/engine'
+import { eventError, journalFor } from '@/game/rules'
 import { RepositoryError, type Repository } from './repository'
-import { PROJECT_TEMPLATES, type NewProjectInput, type Project, type ProjectSummary } from './types'
+import { CONVERSATION_KEY, MAX_CONVERSATION_TURNS, MAX_TURN_CHARS, PROJECT_TEMPLATES, type ChatTurn, type NewProjectInput, type Project, type ProjectSummary } from './types'
 import type { ActivityEvent, ActivityKind, NewProfileInput, PlayerProgress, PlayerNotification, PlayerProfile, PlayerRecords, PlayerSettings, ProfilePatch } from './types'
 
 const KEY = 'devquest:v1'
 const DRAFTS_KEY = 'devquest:drafts:v1'
 const MAX_DRAFT_CHARS = 100_000
 const PROJECTS_KEY = 'devquest:projects:v1'
+const CONVERSATIONS_KEY = 'devquest:conversations:v1'
+const MAX_CONVERSATIONS = 50
 
 interface Store {
   version: 1
@@ -42,6 +43,7 @@ function uuid(): string {
 
 /** Device-local repository backed by a Storage object (localStorage in the browser). */
 export class LocalRepository implements Repository {
+  readonly kind = 'device'
   private readonly storage: Storage
   constructor(storage: Storage) {
     this.storage = storage
@@ -157,18 +159,9 @@ export class LocalRepository implements Repository {
     const store = this.read()
     if (!store.profile) throw new RepositoryError('No profile yet.')
 
-    // Gatekeeping: the same rules the server will enforce in Phase 7.
-    if (event.type === 'mission-complete') {
-      const loc = locateMission(event.missionId)
-      if (!loc) throw new RepositoryError('Unknown mission.')
-      if (!isWorldUnlocked(WORLDS, loc.world.id, store.progress)) throw new RepositoryError('That world is still locked.')
-      if (missionState(loc.world, event.missionId, store.progress) === 'locked') throw new RepositoryError('Finish the previous mission first.')
-      if (event.score !== undefined && !(event.score >= 0 && event.score <= 1)) throw new RepositoryError('Invalid score.')
-    } else {
-      const world = WORLDS.find((w) => w.id === event.worldId)
-      if (!world) throw new RepositoryError('Unknown boss.')
-      if (!isWorldUnlocked(WORLDS, world.id, store.progress) || !bossAvailable(world, store.progress)) throw new RepositoryError('Clear every mission in this world before facing its boss.')
-    }
+    // Gatekeeping: the same rules the server enforces (game/rules.ts).
+    const problem = eventError(event, store.progress)
+    if (problem) throw new RepositoryError(problem)
 
     let result
     try {
@@ -181,28 +174,9 @@ export class LocalRepository implements Repository {
     }
     Object.assign(store, result.state)
 
-    const firstTime = !result.rewards.some((r) => r.kind === 'practice')
-    if (firstTime) {
-      if (event.type === 'mission-complete') this.log(store, 'mission', `Completed “${locateMission(event.missionId)!.mission.title}”`)
-      else this.log(store, 'boss', `Defeated ${WORLDS.find((w) => w.id === event.worldId)!.boss.name}`)
-    }
-    for (const r of result.rewards) {
-      if (r.kind === 'achievement') {
-        this.log(store, 'achievement', `Unlocked “${r.name}”`)
-        this.notify(store, 'achievement', `Achievement unlocked: ${r.name}`, 'Check your Achievements page for the coins you earned.')
-      } else if (r.kind === 'skill') {
-        this.log(store, 'skill', `Proved the ${r.name} skill`)
-      } else if (r.kind === 'level') {
-        this.log(store, 'level', `Reached level ${r.level}`)
-        this.notify(store, 'reward', `Level ${r.level}!`, 'Keep going: new ranks unlock character evolutions.')
-      } else if (r.kind === 'rank') {
-        this.notify(store, 'reward', `New rank: ${r.name}`, 'Your character has evolved.')
-      } else if (r.kind === 'unlock') {
-        this.notify(store, 'system', `${r.name} unlocked`, 'A new world is open on the map.')
-      } else if (r.kind === 'quest') {
-        this.notify(store, 'quest', `Daily quest complete: ${r.title}`, 'Coins added to your wallet.')
-      }
-    }
+    const journal = journalFor(event, result.rewards)
+    for (const a of journal.activity) this.log(store, a.kind, a.label)
+    for (const n of journal.notifications) this.notify(store, n.kind, n.title, n.body)
     this.write(store)
     return result.rewards
   }
@@ -312,6 +286,41 @@ export class LocalRepository implements Repository {
     this.writeProjects(projects.filter((p) => p.id !== id))
   }
 
+  private readConversations(): Record<string, { turns: ChatTurn[]; title: string; updatedAt: string }> {
+    try {
+      const parsed = JSON.parse(this.storage.getItem(CONVERSATIONS_KEY) ?? '{}')
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+    } catch {
+      return {}
+    }
+  }
+
+  async getConversation(key: string): Promise<ChatTurn[]> {
+    const c = this.readConversations()[key]
+    return Array.isArray(c?.turns) ? c.turns.filter(isTurn) : []
+  }
+
+  async appendConversation(key: string, turns: ChatTurn[], title: string) {
+    if (!CONVERSATION_KEY.test(key)) throw new RepositoryError('Invalid conversation.')
+    const all = this.readConversations()
+    const prev = Array.isArray(all[key]?.turns) ? all[key].turns.filter(isTurn) : []
+    const next = [...prev, ...turns.filter(isTurn).map((t) => ({ role: t.role, content: t.content.slice(0, MAX_TURN_CHARS) }))].slice(-MAX_CONVERSATION_TURNS)
+    all[key] = { turns: next, title: title.slice(0, 120), updatedAt: new Date().toISOString() }
+    const keys = Object.keys(all).sort((a, b) => (all[b].updatedAt ?? '').localeCompare(all[a].updatedAt ?? ''))
+    for (const k of keys.slice(MAX_CONVERSATIONS)) delete all[k]
+    try {
+      this.storage.setItem(CONVERSATIONS_KEY, JSON.stringify(all))
+    } catch {
+      throw new RepositoryError('Device storage is full, so the conversation was not saved.')
+    }
+  }
+
+  async clearConversation(key: string) {
+    const all = this.readConversations()
+    delete all[key]
+    this.storage.setItem(CONVERSATIONS_KEY, JSON.stringify(all))
+  }
+
   async getSettings() {
     return this.read().settings
   }
@@ -330,6 +339,21 @@ export class LocalRepository implements Repository {
     this.storage.removeItem(KEY)
     this.storage.removeItem(DRAFTS_KEY)
     this.storage.removeItem(PROJECTS_KEY)
+    this.storage.removeItem(CONVERSATIONS_KEY)
+  }
+
+  /** The guest save, in the shape the server's import accepts. */
+  exportForImport() {
+    const store = this.read()
+    return {
+      profile: store.profile,
+      missions: Object.entries(store.progress.missions).map(([missionId, r]) => ({
+        missionId, hintsUsed: r.hintsUsed ?? 0, solutionViewed: r.solutionViewed === true, copilotUsed: r.copilotUsed === true,
+        ...(r.score !== undefined ? { score: r.score } : {}),
+      })),
+      bosses: Object.keys(store.progress.bossesDefeated),
+      projects: this.readProjects(),
+    }
   }
 }
 
@@ -340,6 +364,10 @@ function cleanFiles(files: Files): Files {
   const clean = { html: files.html, css: files.css, js: files.js ?? '' }
   if (codeSize(clean) > MAX_PROJECT_CHARS) throw new RepositoryError(`A project can hold up to ${MAX_PROJECT_CHARS.toLocaleString('en')} characters of code.`)
   return clean
+}
+
+function isTurn(v: unknown): v is ChatTurn {
+  return !!v && typeof v === 'object' && ((v as ChatTurn).role === 'user' || (v as ChatTurn).role === 'assistant') && typeof (v as ChatTurn).content === 'string' && (v as ChatTurn).content.length > 0
 }
 
 function isProject(v: unknown): v is Project {

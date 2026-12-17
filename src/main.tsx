@@ -4,10 +4,12 @@ import './index.css'
 import { App } from '@/app/App'
 import { LocalRepository } from '@/data/localRepository'
 import { pickStorage } from '@/data/memoryStorage'
-import { PlayerProvider } from '@/features/player/PlayerContext'
+import { AccountProvider } from '@/features/account/AccountContext'
+import { SaveBoot } from '@/features/account/SaveBoot'
 
 const { storage, persistent } = pickStorage()
-const repository = new LocalRepository(storage)
+// The guest save on this device. Signed-in learners use their account save instead (see AccountProvider).
+const deviceSave = new LocalRepository(storage)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -16,8 +18,10 @@ createRoot(document.getElementById('root')!).render(
         This browser blocks saving here, so your progress lasts only until you close the page.
       </p>
     )}
-    <PlayerProvider repository={repository}>
-      <App />
-    </PlayerProvider>
+    <AccountProvider deviceSave={deviceSave}>
+      <SaveBoot>
+        <App />
+      </SaveBoot>
+    </AccountProvider>
   </StrictMode>,
 )

@@ -1,10 +1,12 @@
 import { Loader2 } from 'lucide-react'
-import { lazy, Suspense, type ReactNode } from 'react'
-import { createBrowserRouter, createHashRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { createBrowserRouter, createHashRouter, Navigate, Outlet, RouterProvider, useLocation, useNavigate } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import { NAV_ITEMS } from '@/app/nav'
 import { AppShell } from '@/app/layout/AppShell'
 import { Button } from '@/design/components/Button'
+import { Logo } from '@/design/components/Logo'
+import { useAccount } from '@/features/account/AccountContext'
 import { LogoMark } from '@/design/components/Logo'
 import { Starfield } from '@/design/components/Starfield'
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage'
@@ -13,7 +15,7 @@ import { DashboardPage } from '@/pages/DashboardPage'
 import { InDevelopmentPage } from '@/pages/InDevelopmentPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
-function Gate({ need, children }: { need: 'profile' | 'no-profile'; children: ReactNode }) {
+function Gate({ need, children }: { need: 'profile' | 'no-profile' | 'any'; children: ReactNode }) {
   const { status, profile, error, reload } = usePlayer()
   if (status === 'loading') {
     return (
@@ -41,6 +43,30 @@ function Gate({ need, children }: { need: 'profile' | 'no-profile'; children: Re
   return <>{children}</>
 }
 
+/** /account works with or without a character: inside the app shell once there is one, full-screen before that. */
+function AccountLayout() {
+  const { status, profile } = usePlayer()
+  if (status !== 'ready') return <Gate need="any"><Outlet /></Gate>
+  if (profile) return <AppShell />
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="px-5 py-4 sm:px-8"><Logo /></header>
+      <main id="main" className="flex-1 px-4 pb-16 sm:px-8"><Outlet /></main>
+    </div>
+  )
+}
+
+/** Opening a password-reset link signs the learner in for one purpose: choosing a new password. */
+function Root() {
+  const { recovering } = useAccount()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  useEffect(() => {
+    if (recovering && pathname !== '/account') navigate('/account', { replace: true })
+  }, [recovering, pathname, navigate])
+  return <Outlet />
+}
+
 // Route-level code splitting: heavier screens load on first visit.
 const SettingsPage = lazy(() => import('@/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const WorldMapPage = lazy(() => import('@/pages/WorldMapPage').then((m) => ({ default: m.WorldMapPage })))
@@ -56,6 +82,7 @@ const VerifyPage = import.meta.env.DEV ? lazy(() => import('@/dev/VerifyPage').t
 const ArenaPage = lazy(() => import('@/pages/ArenaPage').then((m) => ({ default: m.ArenaPage })))
 const ProjectsPage = lazy(() => import('@/pages/ProjectsPage').then((m) => ({ default: m.ProjectsPage })))
 const CyberPage = lazy(() => import('@/pages/CyberPage').then((m) => ({ default: m.CyberPage })))
+const AccountPage = lazy(() => import('@/pages/AccountPage').then((m) => ({ default: m.AccountPage })))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 
 function PageLoader() {
@@ -67,14 +94,15 @@ function PageLoader() {
 }
 const page = (el: ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>
 
-const builtRoutes = new Set(['/', '/settings', '/map', '/profile', '/missions', '/achievements', '/skills', '/arena', '/projects', '/cyber'])
+const builtRoutes = new Set(['/', '/account', '/settings', '/map', '/profile', '/missions', '/achievements', '/skills', '/arena', '/projects', '/cyber'])
 
 // Hash routing for hosts that only serve a single file (the shareable preview build).
 const createRouter = import.meta.env.VITE_HASH_ROUTER === '1' ? createHashRouter : createBrowserRouter
 
-const router = createRouter([
+const router = createRouter([{ element: <Root />, children: [
   ...(import.meta.env.DEV ? [{ path: '/__gallery', element: page(<GalleryPage />) }, { path: '/__verify', element: page(<VerifyPage />) }] : []),
   { path: '/onboarding', element: <Gate need="no-profile"><OnboardingPage /></Gate> },
+  { path: '/account', element: <AccountLayout />, children: [{ index: true, element: page(<AccountPage />) }] },
   {
     path: '/',
     element: <Gate need="profile"><AppShell /></Gate>,
@@ -97,7 +125,7 @@ const router = createRouter([
       { path: '*', element: <NotFoundPage /> },
     ],
   },
-])
+] }])
 
 export function App() {
   const { settings } = usePlayer()

@@ -2,6 +2,7 @@ import { AlertTriangle, Bot, Bug, Lightbulb, Loader2, RotateCcw, SearchCode, Sen
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@/design/components/Button'
+import { useRepository } from '@/features/player/PlayerContext'
 import { cn } from '@/lib/cn'
 import { askCopilot, copilotAvailableInBuild, CopilotError, type ChatTurn, type CopilotContext, type CopilotErrorCode, type CopilotMode, type Usage } from './api'
 import { CopilotAnswer } from './CopilotAnswer'
@@ -30,7 +31,7 @@ const SETUP_CODES: CopilotErrorCode[] = ['not_built', 'not_configured', 'auth_di
  * DEVQUEST COPILOT side panel (a bottom sheet on phones). Non-modal: the learner keeps coding while it is open.
  * It stays mounted while hidden so the conversation survives closing it.
  */
-export function CopilotPanel({ open, onClose, getContext, kind, onUsed }: {
+export function CopilotPanel({ open, onClose, getContext, kind, onUsed, historyKey, historyTitle = 'Copilot' }: {
   open: boolean
   onClose(): void
   /** Called at request time so the latest code, checks and console are sent. */
@@ -38,7 +39,11 @@ export function CopilotPanel({ open, onClose, getContext, kind, onUsed }: {
   kind: CopilotContext['kind']
   /** Called once an answer arrives (missions record it as assisted). */
   onUsed?(): void
+  /** Saves the conversation for this context (device or account save) and restores it next time. */
+  historyKey?: string
+  historyTitle?: string
 }) {
+  const repo = useRepository()
   const [entries, setEntries] = useState<Entry[]>([])
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
@@ -49,6 +54,19 @@ export function CopilotPanel({ open, onClose, getContext, kind, onUsed }: {
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const returnFocus = useRef<Element | null>(null)
+  const [historyNote, setHistoryNote] = useState<string | null>(null)
+
+  // restore the saved conversation for this context
+  useEffect(() => {
+    if (!historyKey) return
+    let alive = true
+    setEntries([])
+    repo.getConversation(historyKey).then((turns) => {
+      if (!alive || !turns.length) return
+      setEntries(turns.map((t) => ({ id: seq.current++, role: t.role, text: t.content, mode: 'chat' as const, ...(t.role === 'assistant' ? { status: 'done' as const } : {}) })))
+    }, () => alive && setHistoryNote('Your earlier conversation could not be loaded.'))
+    return () => { alive = false }
+  }, [repo, historyKey])
 
   const modes: QuickMode[] = kind === 'boss' ? ['explain', 'hint'] : kind === 'arena' ? ['explain', 'debug', 'review'] : ['explain', 'debug', 'review', 'hint']
 
@@ -108,11 +126,16 @@ export function CopilotPanel({ open, onClose, getContext, kind, onUsed }: {
     const ctrl = new AbortController()
     abort.current = ctrl
     setBusy(true)
+    let answer = ''
     try {
-      const u = await askCopilot({ mode, context: getContext(), messages, signal: ctrl.signal, onDelta: (t) => patch((a) => ({ ...a, text: a.text + t })) })
+      const u = await askCopilot({ mode, context: getContext(), messages, signal: ctrl.signal, onDelta: (t) => { answer += t; patch((a) => ({ ...a, text: a.text + t })) } })
       patch((a) => ({ ...a, status: 'done' }))
       if (u) setUsage(u)
       onUsed?.()
+      if (historyKey && answer) {
+        repo.appendConversation(historyKey, [{ role: 'user', content: question }, { role: 'assistant', content: answer }], historyTitle)
+          .then(() => setHistoryNote(null), (e: unknown) => setHistoryNote(`This answer wasn't saved: ${e instanceof Error ? e.message : 'try again later'}.`))
+      }
     } catch (e) {
       if (ctrl.signal.aborted) {
         patch((a) => ({ ...a, status: 'stopped' }))
@@ -161,7 +184,10 @@ export function CopilotPanel({ open, onClose, getContext, kind, onUsed }: {
           </p>
         </div>
         {entries.length > 0 && !busy && (
-          <button type="button" onClick={() => { setEntries([]); setError(null) }} className="rounded-lg p-2 text-dim hover:bg-white/5 hover:text-ink" aria-label="Clear the conversation">
+          <button type="button" onClick={() => {
+            setEntries([]); setError(null)
+            if (historyKey) repo.clearConversation(historyKey).then(() => setHistoryNote(null), () => setHistoryNote("The saved conversation couldn't be deleted. Try again."))
+          }} className="rounded-lg p-2 text-dim hover:bg-white/5 hover:text-ink" aria-label="Clear the conversation">
             <Trash2 size={16} />
           </button>
         )}
@@ -193,6 +219,7 @@ export function CopilotPanel({ open, onClose, getContext, kind, onUsed }: {
             </div>
           ),
         )}
+        {historyNote && <p role="status" className="text-xs text-neon-orange">{historyNote}</p>}
         {error && !SETUP_CODES.includes(error.code) && (
           <div role="alert" className="flex gap-2 rounded-xl border border-neon-orange/40 bg-neon-orange/10 p-3 text-sm text-ink">
             <AlertTriangle size={16} className="mt-0.5 shrink-0 text-neon-orange" />
@@ -229,7 +256,10 @@ export function CopilotPanel({ open, onClose, getContext, kind, onUsed }: {
             <Button type="submit" size="sm" className="h-11" disabled={disabled || !draft.trim()} icon={<Send size={15} />} aria-label="Send" />
           )}
         </form>
-        <p className="mt-2 text-[11px] leading-snug text-dim">Your code and questions go to an AI service through DevQuest's server. Don't share personal details. AI can be wrong: test what it suggests.</p>
+        <p className="mt-2 text-[11px] leading-snug text-dim">
+          Your code and questions go to an AI service through DevQuest's server. Don't share personal details. AI can be wrong: test what it suggests.
+          {historyKey && (repo.kind === 'account' ? ' Conversations are saved to your account.' : ' Conversations are saved on this device.')}
+        </p>
       </div>
     </aside>,
     document.body,

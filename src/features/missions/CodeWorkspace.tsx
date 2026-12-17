@@ -78,7 +78,7 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
   useEffect(() => {
     if (!loaded || !dirty.current) return
     const t = window.setTimeout(() => {
-      repo.saveDraft(draftKey, files).then(() => setSaveNote('Draft saved on this device'), (e: unknown) => setSaveNote(e instanceof Error ? e.message : 'Draft not saved.'))
+      repo.saveDraft(draftKey, files).then(() => setSaveNote(repo.kind === 'account' ? 'Draft saved to your account' : 'Draft saved on this device'), (e: unknown) => setSaveNote(e instanceof Error ? e.message : 'Draft not saved.'))
     }, 500)
     return () => window.clearTimeout(t)
   }, [files, loaded, repo, draftKey])
@@ -156,7 +156,8 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
         </div>
       </div>
 
-      {copilot && <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} kind={copilot.kind} getContext={copilotContext} onUsed={copilot.onUsed} />}
+      {copilot && <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} kind={copilot.kind} getContext={copilotContext} onUsed={copilot.onUsed}
+        historyKey={copilot.kind === 'boss' ? copilot.id : `mission:${copilot.id}`} historyTitle={copilot.title} />}
 
       <Dialog open={confirmReset} onClose={() => setConfirmReset(false)} title="Reset to the starting code?" className="w-[min(440px,calc(100vw-24px))]">
         <p className="text-sm text-dim">Your current code for this step will be replaced with the original starter code.</p>

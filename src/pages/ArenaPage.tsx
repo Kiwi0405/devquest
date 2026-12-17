@@ -166,6 +166,7 @@ export function ArenaPage() {
 
       <CopilotPanel
         open={copilotOpen} onClose={() => setCopilotOpen(false)} kind="arena"
+        historyKey={`arena:${project?.id ?? 'scratch'}`} historyTitle={project?.name ?? 'Scratchpad'}
         getContext={() => ({ kind: 'arena', title: project?.name ?? 'Scratchpad', console: consoleLines.current, files: { html: latestFiles.current.html, css: latestFiles.current.css, js: latestFiles.current.js ?? '' } })}
       />
 

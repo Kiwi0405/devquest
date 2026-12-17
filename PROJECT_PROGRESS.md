@@ -319,7 +319,53 @@ Changes:
 - The lab uses 100,000 PBKDF2 iterations to keep checks fast; the lesson says production should use 600,000 or Argon2id.
 - Security score and incidents are derived from local progress until Phase 7 adds server-side awards.
 
-## Exact next steps (Phase 7: Backend & user accounts)
-1. Owner: try Copilot and the Cyber Defense Center in the app (`npm run dev` with `.env.local`).
-2. Supabase schema + RLS + migrations for profiles, progress, ledgers, projects; generate paste-in SQL for the owner's project.
-3. Auth (email + upgrade of anonymous Copilot sessions), `SupabaseRepository`, server-side mission verification and XP awards.
+## Phase 7: Backend & user accounts ✅ in code, verified on a local Supabase stack (2026-12-17). Owner deploy pending.
+**Built** (full write-up: `docs/BACKEND.md`)
+- **Schema** (`supabase/migrations/20261217090000_accounts_and_progress.sql`): catalogue tables seeded from the curriculum
+  (characters, worlds, chapters/skills, missions, achievements); profiles, settings, mission progress, boss defeats, skills,
+  achievements, daily quests; append-only XP and coin ledgers; challenge submissions (with the passing code); activity and
+  notifications; projects and saved code drafts; Copilot conversations/messages; `learning_stats` view. RLS on every table,
+  privileges revoked and re-granted column by column, members only (`is_member()` refuses anonymous Copilot sessions).
+- **Server-side XP**: Edge Function `game` (`supabase/functions/game/`) re-checks the rules and runs the same pure engine,
+  committing through `game_commit` (service role only) with optimistic concurrency and a ledger-sum invariant. 20/min limit.
+  Guest-save import replays the guest's clears through the same rules (only into an empty account).
+- **Accounts**: email + password sign up / sign in / sign out, forgot password and the reset link ("Choose a new password"),
+  change password (`/account`, `features/account/`). Guests keep playing on the device; "Save progress" in the HUD and a
+  "Sign in" link on the intro. After sign-up the intro offers to bring the guest save (character, cleared missions, projects).
+- **SupabaseRepository**: profile, settings, progress, achievements, skills, daily board, activity, notifications, projects,
+  drafts, Copilot history. Copilot conversations are now saved per mission/boss/arena project/cyber case (also on the device
+  for guests) and restored when you return.
+- Engine fixes: the City boss now announces both worlds it opens (Kingdom and Cyber Defense); daily quests and streaks use the
+  learner's time zone on the server.
+- `npm run build:backend` generates `supabase/seed.sql` and the paste-in files `supabase/dashboard/accounts-setup.sql` and
+  `game-function.ts`; a test keeps them in sync.
+
+**Verified** (local stack: Postgres 16 + Supabase Auth v2.177 + PostgREST 12 + the bundled function on Deno)
+- `supabase/tests/rls.sql`: ALL RLS TESTS PASSED (own-profile only; no XP/coin/streak/version writes; no writes to progress
+  or ledgers; cross-user isolation; guests can't create profiles; anon reads only the catalogue; commit invariants; reset cascade).
+- Backend e2e with supabase-js, 30/30: API cheating (XP update, ledger insert, progress insert, calling `game_commit`) refused;
+  skipping ahead refused; XP = ledger sum; replays are practice; parallel replays award nothing; 429 rate limit; guest 403;
+  import once; isolation; reset.
+- Browser e2e (Playwright, desktop + iPhone 13), all passing, no console errors: guest play → Save progress → sign-up
+  validation → import card (1 mission, 1 project; server-awarded 50 XP) → member mission cleared by the server (XP 125,
+  submission with code and Copilot flag) → draft saved → Copilot answer saved, restored after reload, follow-up appended →
+  settings saved → reload keeps session → sign out returns the guest save → wrong password message → sign in → password reset
+  link → new password works → no horizontal overflow on the phone. The import-failure state (Try again / Continue without it)
+  was seen when the local gateway was down.
+- `/__verify` 49 exercises, 0 failing. Unit tests 145 (game function 14, rules, time zones, device conversations/export).
+  typecheck, oxlint (no errors), build. supabase-js stays in its own lazy chunk; a guest's first visit doesn't download it.
+  Main chunk 191 KB gzip (+8 KB).
+
+**Not verified yet**
+- On the owner's real project: needs `accounts-setup.sql` run and the `game` function deployed (steps in `docs/BACKEND.md`).
+- Real confirmation emails (local Auth auto-confirmed sign-ups).
+
+**Known limitations**
+- Checks run in the browser, so a hand-written client can still claim a pass (in order, rate-limited, code stored).
+- Account play needs a connection until Phase 8's sync queue. No self-service account deletion. No captcha yet.
+- Supabase's built-in email sender only reaches the Supabase org's members; custom SMTP is needed before inviting others.
+
+## Exact next steps
+1. Owner: run `supabase/dashboard/accounts-setup.sql`, deploy `game` from `game-function.ts` (JWT verification OFF), set
+   Auth URL configuration (see `docs/BACKEND.md`). Then Claude runs a live REST check like Phase 5's and the owner signs up in the app.
+2. Phase 8 (PWA & mobile): manifest + service worker, offline content cache, offline queue for account saves, mobile Arena.

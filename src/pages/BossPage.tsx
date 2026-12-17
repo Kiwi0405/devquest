@@ -1,6 +1,7 @@
 import { ArrowLeft, Crown, Lock, Map as MapIcon, Skull, Swords } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import type { Files } from '@/curriculum/content'
 import { useParams } from 'react-router-dom'
 import { getBossContent } from '@/curriculum/missionContent'
 import { getWorld, WORLDS } from '@/curriculum/worlds'
@@ -27,6 +28,8 @@ export function BossPage() {
   const { announce } = useRewards()
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
   const [hintsUsed, setHintsUsed] = useState(0)
+  /** The code that last passed every check, sent with the completion for the server's audit trail. */
+  const passedFiles = useRef<Files | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [rewards, setRewards] = useState<Reward[] | null>(null)
@@ -66,7 +69,7 @@ export function BossPage() {
     setSaving(true)
     setError(null)
     try {
-      const r = await recordEvent({ type: 'boss-defeated', worldId: world!.id, hintsUsed })
+      const r = await recordEvent({ type: 'boss-defeated', worldId: world!.id, hintsUsed }, { files: passedFiles.current ?? undefined })
       setRewards(r)
       announce(r)
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -145,7 +148,7 @@ export function BossPage() {
         runLabel="Strike"
         runIcon={<Swords size={16} />}
         objectivesTitle="Weak points"
-        onEvaluated={(ev) => setEvaluation(ev)}
+        onEvaluated={(ev, files) => { setEvaluation(ev); if (ev.allPassed) passedFiles.current = files }}
         copilot={{ kind: 'boss', id: `boss:${world.id}`, title: `${boss.name} (${world.name} boss)`, instructions: content.briefing }}
         brief={
           <section className="rounded-xl border border-line bg-void/30 p-4">

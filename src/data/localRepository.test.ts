@@ -127,4 +127,34 @@ describe('LocalRepository', () => {
       expect(await repo.listProjects()).toEqual([])
     })
   })
+
+  describe('Copilot conversations', () => {
+    it('saves, restores and clears a conversation per context', async () => {
+      await repo.appendConversation('mission:forest-roots-1', [{ role: 'user', content: 'Hint?' }, { role: 'assistant', content: 'Try alt.' }], 'Roots')
+      await repo.appendConversation('mission:forest-roots-1', [{ role: 'user', content: 'More?' }, { role: 'assistant', content: 'Check src.' }], 'Roots')
+      expect((await repo.getConversation('mission:forest-roots-1')).map((t) => t.content)).toEqual(['Hint?', 'Try alt.', 'More?', 'Check src.'])
+      expect(await repo.getConversation('arena:scratch')).toEqual([])
+      await repo.clearConversation('mission:forest-roots-1')
+      expect(await repo.getConversation('mission:forest-roots-1')).toEqual([])
+    })
+
+    it('rejects an invalid key and keeps only the latest turns', async () => {
+      await expect(repo.appendConversation('bad key!', [{ role: 'user', content: 'x' }], 't')).rejects.toThrow()
+      const many = Array.from({ length: 120 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `t${i}` }) as const)
+      await repo.appendConversation('arena:scratch', many, 'Arena')
+      const kept = await repo.getConversation('arena:scratch')
+      expect(kept).toHaveLength(100)
+      expect(kept.at(-1)?.content).toBe('t119')
+    })
+  })
+
+  it('exports the guest save for import into an account', async () => {
+    await repo.createProfile({ nickname: 'Guest', characterId: 'nova' })
+    await repo.recordEvent({ type: 'mission-complete', missionId: 'forest-roots-1', hintsUsed: 1, solutionViewed: false, score: 1 })
+    const save = repo.exportForImport()
+    expect(save.profile?.nickname).toBe('Guest')
+    expect(save.missions).toEqual([{ missionId: 'forest-roots-1', hintsUsed: 1, solutionViewed: false, copilotUsed: false, score: 1 }])
+    expect(save.bosses).toEqual([])
+  })
 })
+

@@ -10,6 +10,10 @@
       your own `devquest` project: Edge Functions → Secrets → `GEMINI_API_KEY` (or `GROQ_API_KEY`). Never paste it in chat or the frontend.
       No paid plans, and no billing account on the Google project.
 - [x] Enable guest sign-in for Copilot: Supabase `devquest` → Authentication → Sign In / Providers → **Allow anonymous sign-ins**.
+- [ ] Phase 7 deploy: SQL Editor → run `supabase/dashboard/accounts-setup.sql`; Edge Functions → new function `game` from
+      `supabase/dashboard/game-function.ts`, then turn OFF "Enforce JWT verification"; Authentication → URL Configuration:
+      Site URL `http://localhost:5173`, redirect `http://localhost:5173/**`. Steps in `docs/BACKEND.md`.
+- [ ] Before inviting other learners: custom SMTP (free tier) for sign-up/reset emails; Turnstile captcha.
 - [ ] When deploying (Phase 9): set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel (both public).
 
 ## Phase 3: Curriculum & game engine ✅ (2026-12-15)
@@ -33,22 +37,29 @@
 - [x] 15 security missions (7 chapters) + Breach Phantom boss, all verified in /__verify
 - [x] Cyber Defense Center page: score, threat level, incident board, vulnerable-vs-secure reference, Ask Copilot
 
+## Phase 7: Backend & user accounts ✅ in code (2026-12-17; owner deploy pending)
+- [x] Schema, RLS, column grants, catalogue seed generated from the curriculum, `game_state`/`game_commit` RPCs
+- [x] Edge Function `game`: server-side rule checks + engine, ledgers, rate limit, guest-save import
+- [x] Email auth (sign up/in/out, reset, change password), `/account`, onboarding sign-in + import card
+- [x] SupabaseRepository; Copilot conversations saved and restored (account and device)
+- [x] RLS suite, backend e2e, browser e2e on a local Supabase stack
+- [ ] Live check on the owner's project after deploy
+
 ## Later phases
-- Phase 7: Supabase schema + RLS + migrations + seed, auth, SupabaseRepository, server-side XP awards, rate limits
 - Phase 8: PWA manifest/service worker, offline content cache, sync queue, mobile Code Arena
 - Phase 9: test suite expansion, a11y audit, performance, deployment to Vercel
 
 ## Improvements / tech debt
-- [ ] Copilot inline completion (ghost text) if a provider's free tier allows it; Copilot conversation saved per step
-- [ ] Phase 7: tie Copilot usage to real accounts (anonymous users can be linked to an account on sign-up)
+- [ ] Copilot inline completion (ghost text) if a provider's free tier allows it
+- [ ] Self-service account deletion (Edge Function with the admin API)
+- [ ] Copilot guests: link the anonymous session's usage to the account on sign-up (members already use their own session)
 - [ ] Add CAPTCHA (Turnstile) to anonymous sign-ins if abuse appears
-- [ ] Main chunk ~181 KB gzip: evaluate swapping Motion for CSS transitions in the shell
+- [ ] Main chunk ~191 KB gzip: evaluate swapping Motion for CSS transitions in the shell
 - [ ] Cosmetic coin shop (character accents/frames), so coins have a use
-- [ ] Phase 7: server-side re-verification of HTML/CSS checks (headless browser or DOM lib in an Edge Function)
+- [ ] Re-run HTML/CSS and JS checks in an isolated server-side runner before awarding XP (never on the app server)
 - [ ] Move the ad-hoc Playwright scripts (p3 flow + /__verify) into the repo as an e2e suite
 - [ ] Quiz: unseen-first question ordering across replays (CodeMaster idea)
 - [ ] Map: remember the last pan/zoom per session; minimap on large screens
 - [ ] Contrast audit of `faint` text usage
-- [ ] Phase 7: re-run JS `test` checks server-side before awarding XP
 - [ ] Arena: download project as .zip; import files
 - [ ] Monaco chunk is ~1 MB gzip: trim unused languages via a custom entry

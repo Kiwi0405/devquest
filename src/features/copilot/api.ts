@@ -1,9 +1,11 @@
 /**
  * DEVQUEST COPILOT client: browser → Supabase Edge Function `copilot` → LLM. The AI key never reaches the browser.
- * Identity is a Supabase anonymous session, created the first time a learner asks Copilot something (so limits are per learner).
+ * Identity is the learner's account session, or for guests an anonymous session created the first time they ask Copilot
+ * something (so limits are per learner).
  * supabase-js is loaded on demand so it never enters the main bundle.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { getSupabase, SUPABASE_KEY, SUPABASE_URL, supabaseConfigured } from '@/lib/supabase'
 import { sseEvents } from './sse'
 
 export type CopilotMode = 'explain' | 'debug' | 'review' | 'hint' | 'chat'
@@ -41,16 +43,11 @@ export class CopilotError extends Error {
 
 export interface Usage { used: number; limit: number }
 
-const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined
+export const copilotAvailableInBuild = supabaseConfigured
 
-export const copilotAvailableInBuild = Boolean(URL_ && KEY)
-
-let client: Promise<SupabaseClient> | null = null
 function supabase(): Promise<SupabaseClient> {
-  if (!URL_ || !KEY) return Promise.reject(new CopilotError('not_built', "Copilot isn't set up in this build of DevQuest."))
-  client ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true } }))
-  return client
+  if (!supabaseConfigured) return Promise.reject(new CopilotError('not_built', "Copilot isn't set up in this build of DevQuest."))
+  return getSupabase()
 }
 
 /** The learner's access token, signing in anonymously the first time. */
@@ -86,12 +83,12 @@ export interface AskOptions {
 export async function askCopilot(o: AskOptions): Promise<Usage | null> {
   const doFetch = o.fetchImpl ?? fetch
   const token = await (o.token ?? accessToken)()
-  const endpoint = o.endpoint ?? `${URL_}/functions/v1/copilot`
+  const endpoint = o.endpoint ?? `${SUPABASE_URL}/functions/v1/copilot`
   let res: Response
   try {
     res = await doFetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(KEY ? { apikey: KEY } : {}) },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(SUPABASE_KEY ? { apikey: SUPABASE_KEY } : {}) },
       body: JSON.stringify({ mode: o.mode, context: o.context, messages: o.messages }),
       signal: o.signal,
     })

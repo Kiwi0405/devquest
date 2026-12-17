@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:backend": "node scripts/build-backend.mjs && node scripts/bundle-copilot.mjs",
     "build:preview": "tsc -b && VITE_HASH_ROUTER=1 VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= vite build --base ./ --outDir dist-preview",
     "lint": "oxlint",
     "preview": "vite preview",
