@@ -10,9 +10,10 @@
       your own `devquest` project: Edge Functions → Secrets → `GEMINI_API_KEY` (or `GROQ_API_KEY`). Never paste it in chat or the frontend.
       No paid plans, and no billing account on the Google project.
 - [x] Enable guest sign-in for Copilot: Supabase `devquest` → Authentication → Sign In / Providers → **Allow anonymous sign-ins**.
-- [ ] Phase 7 deploy: SQL Editor → run `supabase/dashboard/accounts-setup.sql`; Edge Functions → new function `game` from
+- [x] Phase 7 deploy (2026-12-17, verified live): SQL Editor → run `supabase/dashboard/accounts-setup.sql`; Edge Functions → new function `game` from
       `supabase/dashboard/game-function.ts`, then turn OFF "Enforce JWT verification"; Authentication → URL Configuration:
       Site URL `http://localhost:5173`, redirect `http://localhost:5173/**`. Steps in `docs/BACKEND.md`.
+- [ ] First real sign-up in the app (confirm the email, import the guest save, clear a mission)
 - [ ] Before inviting other learners: custom SMTP (free tier) for sign-up/reset emails; Turnstile captcha.
 - [ ] When deploying (Phase 9): set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel (both public).
 
@@ -43,7 +44,7 @@
 - [x] Email auth (sign up/in/out, reset, change password), `/account`, onboarding sign-in + import card
 - [x] SupabaseRepository; Copilot conversations saved and restored (account and device)
 - [x] RLS suite, backend e2e, browser e2e on a local Supabase stack
-- [ ] Live check on the owner's project after deploy
+- [x] Live check on the owner's project after deploy (guest refused, no public player data, catalogue seeded)
 
 ## Later phases
 - Phase 8: PWA manifest/service worker, offline content cache, sync queue, mobile Code Arena

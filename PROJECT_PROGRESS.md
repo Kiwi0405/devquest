@@ -356,9 +356,13 @@ Changes:
   typecheck, oxlint (no errors), build. supabase-js stays in its own lazy chunk; a guest's first visit doesn't download it.
   Main chunk 191 KB gzip (+8 KB).
 
+**Live on the owner's project** (2026-12-17, checked from outside with the publishable key only)
+- `accounts-setup.sql` applied: catalogue readable (6 worlds, 50 missions); `profiles` and `xp_transactions` refuse anonymous reads.
+- Function `game` deployed with DevQuest's code and JWT verification off: no token or a fake token gets its own 401;
+  a guest (anonymous) session gets 403 "guest" and can't create a profile (RLS). CORS preflight answers 204.
+
 **Not verified yet**
-- On the owner's real project: needs `accounts-setup.sql` run and the `game` function deployed (steps in `docs/BACKEND.md`).
-- Real confirmation emails (local Auth auto-confirmed sign-ups).
+- A real sign-up on the owner's project (needs the confirmation email) and a mission saved to that account.
 
 **Known limitations**
 - Checks run in the browser, so a hand-written client can still claim a pass (in order, rate-limited, code stored).
@@ -366,6 +370,6 @@ Changes:
 - Supabase's built-in email sender only reaches the Supabase org's members; custom SMTP is needed before inviting others.
 
 ## Exact next steps
-1. Owner: run `supabase/dashboard/accounts-setup.sql`, deploy `game` from `game-function.ts` (JWT verification OFF), set
-   Auth URL configuration (see `docs/BACKEND.md`). Then Claude runs a live REST check like Phase 5's and the owner signs up in the app.
+1. Owner: set Auth URL configuration if not done (see `docs/BACKEND.md`), then sign up in the app (`npm run dev`), confirm the
+   email, import the guest save and clear a mission.
 2. Phase 8 (PWA & mobile): manifest + service worker, offline content cache, offline queue for account saves, mobile Arena.
