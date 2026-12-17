@@ -5,10 +5,11 @@
 - [x] `copilot-setup.sql` run in SQL Editor; function `copilot` deployed from the dashboard with JWT verification off.
 - [x] The `devquest` project created by mistake in the Grolify Skill Hub account (ref `feczpxsemaaborpfgrhl`) was paused, 2026-12-16.
       Only the Grolify owner can delete it permanently (Project Settings → General → Delete project).
-- [ ] Create a **free-tier AI key** for Copilot at aistudio.google.com (Gemini), or console.groq.com (Groq). Save it in
+- [x] Gemini free-tier key saved as `GEMINI_API_KEY`; `GEMINI_MODEL=gemini-flash-latest` secret set; anonymous sign-ins on.
+- [x] (was) Create a **free-tier AI key** for Copilot at aistudio.google.com (Gemini), or console.groq.com (Groq). Save it in
       your own `devquest` project: Edge Functions → Secrets → `GEMINI_API_KEY` (or `GROQ_API_KEY`). Never paste it in chat or the frontend.
       No paid plans, and no billing account on the Google project.
-- [ ] Enable guest sign-in for Copilot: Supabase `devquest` → Authentication → Sign In / Providers → **Allow anonymous sign-ins**.
+- [x] Enable guest sign-in for Copilot: Supabase `devquest` → Authentication → Sign In / Providers → **Allow anonymous sign-ins**.
 - [ ] When deploying (Phase 9): set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel (both public).
 
 ## Phase 3: Curriculum & game engine ✅ (2026-12-15)
@@ -20,10 +21,12 @@
 - [x] JS test harness; JavaScript City (15 missions) + Rogue Signal boss
 - [x] Monaco (lazy, desktop) with textarea fallback; Code Arena scratchpad + templates; My Projects
 
-## Phase 5: Copilot ✅ (2026-12-16; goes live after the two owner steps above)
+## Phase 5: Copilot ✅ (2026-12-16; live 2026-12-17)
 - [x] `copilot_usage` ledger + limiter RPCs (RLS, service-role only), Edge Function `copilot` (Gemini/Groq, SSE, limits)
 - [x] Copilot panel in missions, bosses (no solutions) and the Arena; assisted tracking via `copilotUsed`
-- [ ] Live check: one real answer once the key is saved, then review the function logs
+- [x] Live check: real streamed answers from the owner's project (model fallback Flash → Flash-Lite added for overload)
+- [ ] Owner tries Copilot in the app itself (`npm run dev`)
+- [ ] Captcha for anonymous sign-ins (abuse protection) before public launch
 
 ## Later phases
 - Phase 6: Cyber Defense missions with simulated vulnerable apps (client-side only, isolated)

@@ -1,7 +1,7 @@
 # DevQuest: project progress
 
-**Current phase:** Phase 5 (DEVQUEST COPILOT): ✅ built and verified with mocks, 2026-12-16. It goes live once the owner
-moves it to her own Supabase project, adds a free AI key and enables anonymous sign-ins (see TODO "Blocked on the owner").
+**Current phase:** Phase 5 (DEVQUEST COPILOT): ✅ built, and **live** in the owner's own Supabase project `jwtnhzwkfnczcwwbdnsa`
+(verified with real streamed Gemini answers, 2026-12-17).
 **Correction (2026-12-16):** the first `devquest` Supabase project was created in the Grolify Skill Hub account, which isn't the
 owner's account, because that is where this workspace's Supabase connector is logged in. It was paused, and the database
 migration and function will be re-created in the owner's own project from `supabase/`.
@@ -214,8 +214,10 @@ Changes:
   `copilot_finish` marks the result; failed requests don't count against the learner. Only `service_role` can execute either.
 - **Edge Function `copilot`** (`supabase/functions/copilot/`, deployed v2, `verify_jwt = false` because it verifies the user's
   token itself, which works with the new JWT signing keys):
-  - The provider is chosen by secrets: `GEMINI_API_KEY` (default model `gemini-flash-latest`, Google's alias for the current Flash model; `gemini-2.5-flash` returned 404 for a new key in Dec 2026) or `GROQ_API_KEY`
-    (`llama-3.3-70b-versatile`), with optional `COPILOT_PROVIDER`, `GEMINI_MODEL`, `GROQ_MODEL`,
+  - The provider is chosen by secrets: `GEMINI_API_KEY` (models tried in order: `GEMINI_MODEL` if set, `gemini-flash-latest`,
+    then `gemini-flash-lite-latest`; `gemini-2.5-flash` returned 404 for a new key in Dec 2026) or `GROQ_API_KEY`
+    (`llama-3.3-70b-versatile`, then `llama-3.1-8b-instant`). The next model is tried on 404/408/429/5xx, a network error,
+    or no answer starting within 20s; a rejected key (401/403) stops at once. One usage slot covers all attempts, with optional `COPILOT_PROVIDER`, `GEMINI_MODEL`, `GROQ_MODEL`,
     `COPILOT_DAILY_LIMIT` (30), `COPILOT_MINUTE_LIMIT` (6) and `COPILOT_GLOBAL_DAILY_LIMIT` (800).
   - Without a key it answers 503 `not_configured` before reserving anything.
   - It validates and size-limits requests and re-streams the provider's output as its own SSE (`delta`/`done`/`error`).
@@ -259,9 +261,11 @@ Changes:
   - No unexpected console errors.
 - The main bundle has no Supabase or Copilot code; both load with the coding pages.
 
-**Not verified yet (needs the owner)**
-- A real end-to-end answer from Gemini/Groq: there is no key yet, and this build sandbox can't reach `*.supabase.co`.
-  The first real request is the live check. If it fails, the function logs are in the dashboard (Edge Functions → copilot → Logs).
+**Live check (2026-12-17, owner's project, Gemini free tier)**
+- Anonymous sign-up → POST `/functions/v1/copilot` streamed a real answer 3 times out of 3 (13–22 s); usage counted 1, 2, 3 of 30.
+  No token → 401. Before the fallback, `gemini-flash-latest` alone was overloaded (503) or timed out at 45 s.
+- Answers take up to ~22 s when Flash is busy and Flash-Lite answers instead. If it fails, see Edge Functions → copilot → Logs.
+- Not yet tried by the owner in the app UI (`npm run dev` with `.env.local`).
 
 **Known limitations**
 - Anonymous sessions are per browser. A learner's limit resets if they clear site data; the global daily cap bounds the

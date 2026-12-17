@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1 — 2026-12-17 · Copilot goes live
+- Copilot is live on DevQuest's own Supabase project with a free Gemini key.
+- When Google's main free model is busy, Copilot automatically answers with the lighter Flash-Lite model instead of failing.
+
 ## 0.5.0 — 2026-12-16 · Phase 5: DEVQUEST COPILOT
 - Copilot is a side panel (bottom sheet on phones) in missions, boss battles and the Code Arena. It can explain, debug from
   your failing checks and console, review code, give a small hint, or answer questions, with the answer streamed live.
