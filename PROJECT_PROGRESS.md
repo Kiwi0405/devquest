@@ -1,11 +1,11 @@
 # DevQuest: project progress
 
-**Current phase:** Phase 6 (Cyber Defense HQ): ✅ built and verified, 2026-12-17. Phase 5 (Copilot) is live in the owner's own
-Supabase project `jwtnhzwkfnczcwwbdnsa` (verified with real streamed Gemini answers, 2026-12-17).
+**Current phase:** Phase 8 (Mobile & PWA): ✅ built and verified, 2026-12-17 (local Supabase stack + browser tests).
+Phase 7 (accounts) is live on the owner's own Supabase project `jwtnhzwkfnczcwwbdnsa`; Phase 5 (Copilot) is live there too.
 **Correction (2026-12-16):** the first `devquest` Supabase project was created in the Grolify Skill Hub account, which isn't the
 owner's account, because that is where this workspace's Supabase connector is logged in. It was paused, and the database
-migration and function will be re-created in the owner's own project from `supabase/`.
-**Next phase:** Phase 7 (Backend & user accounts)
+migration and function were re-created in the owner's own project from `supabase/`.
+**Next phase:** Phase 9 (Testing, quality & deployment)
 
 ## Phase 0: Project audit (2026-12-15)
 **Findings**
@@ -361,15 +361,75 @@ Changes:
 - Function `game` deployed with DevQuest's code and JWT verification off: no token or a fake token gets its own 401;
   a guest (anonymous) session gets 403 "guest" and can't create a profile (RLS). CORS preflight answers 204.
 
+**Live sign-up** (2026-12-17): the owner signed up in the app on her Mac (`npm run dev`), confirmed the email, and the intro
+showed "Signed in as" her address.
+
 **Not verified yet**
-- A real sign-up on the owner's project (needs the confirmation email) and a mission saved to that account.
+- A mission saved to a real account on the owner's project (the owner hasn't created a character as a member yet).
 
 **Known limitations**
 - Checks run in the browser, so a hand-written client can still claim a pass (in order, rate-limited, code stored).
-- Account play needs a connection until Phase 8's sync queue. No self-service account deletion. No captcha yet.
+- No self-service account deletion. No captcha yet. (Offline account play arrived in Phase 8.)
 - Supabase's built-in email sender only reaches the Supabase org's members; custom SMTP is needed before inviting others.
 
+## Phase 8: Mobile & PWA ✅ (2026-12-17)
+**Built**
+- **PWA** (`vite-plugin-pwa`, generateSW, `registerType: 'prompt'`): manifest with id/scope `/`, standalone, theme `#080a12`,
+  192/512 icons + a maskable icon + `apple-touch-icon` (rendered from `favicon.svg`), shortcuts (Missions, Arena, World Map),
+  iOS meta tags. The service worker precaches the app shell, every route chunk, all curriculum content, fonts and art
+  (80 entries, ~2.8 MB) and falls back to `index.html` for navigations. Monaco is **not** precached (~5 MB): a custom Rollup
+  plugin (`findEditorFiles` in `vite.config.ts`) finds Monaco-only chunks from the bundle graph and leaves them out; they are
+  runtime-cached (CacheFirst, `devquest-editor`). On desktops, once online, `features/editor/warm.ts` loads Monaco and its
+  language workers in idle time so the Arena works offline too. If Monaco can't load, the textarea editor takes over.
+- **Install & update UI** (`features/pwa/`): `pwaStore` (online, install prompt, installed, update ready), `register.ts`
+  (production only, not in the hash-router preview; hourly update checks), `PwaToasts` ("new version: Reload / Later",
+  one-time "works offline"), `InstallCard` in Settings (Install button / iOS Share → Add to Home Screen / browser guidance),
+  `InstallBanner` on the phone/tablet dashboard (dismissible).
+- **Offline sync for accounts** (`data/syncingRepository.ts`): wraps `SupabaseRepository`. Keeps the last-known account data on
+  the device (`devquest:offline:<userId>:v1`) and a FIFO queue of offline work (results, drafts, project edits, settings,
+  notifications read). Offline results are checked with the same rules (`eventError`) and applied locally with the same
+  engine so the next mission unlocks; when the connection returns the queue is replayed through the normal API, so the `game`
+  function re-checks and awards everything. 429/5xx/busy and "sign-in still refreshing" keep the queue and retry; anything
+  the server refuses is dropped and reported (`SyncNotes`). Flushes on reconnect, on focus, every 30 s while work waits, and
+  before reads. Before any request it confirms the account session is ready (`ensureSession`), because supabase-js reports
+  "no session" while it retries a token refresh after reconnecting. Sign-out clears the cached copy but keeps unsynced work.
+- **Offline start-up**: a member who was signed in on the device opens their account offline (or after 8 s without an
+  answer from the auth server) instead of the "account didn't open" screen.
+- **Cross-device**: `PlayerProvider` reloads from the account when the tab comes back into view, when the connection returns,
+  and after a sync. HUD chip `SyncChip`: Offline / N waiting to sync (tap to sync) / Syncing…; the avatar's status dot turns grey offline.
+- **Mobile Code Arena** (< 768px): `SegmentedTabs` Code / Preview / Console, all kept mounted (the preview keeps running);
+  Run switches to the preview; console errors badge; other tools in an *Options* bottom sheet (`Dialog sheet`).
+  `RunnerPreview` gained `view` and `onErrorCount`. Tablets (768–1023px): editor and preview side by side.
+- **Mission/boss workspaces on phones**: Task / Code / Preview tabs; Run stays reachable from every tab; a failed run shows Task.
+- **Touch editor** (`CodeEditor` on coarse pointers): coding key bar (keeps the keyboard open), 16px font (no iOS zoom).
+- Fix found by the member e2e (Phase 7 bug): quiz-only missions sent `files: null`, which `game_commit` stored as a JSON
+  null that the submissions check refuses (500). The handler now leaves `files` out. **Needs the `game` function redeployed.**
+
+**Verified**
+- Unit tests 157 (SyncingRepository 11: pass-through, offline queue with local rewards, same rules offline, FIFO replay with
+  server rewards, retry-later, sign-in refreshing never drops work, refused work reported, drafts/settings coalescing,
+  offline project edit, first-visit-online requirement, sign-out keeps the queue; game function: no `files` key without code).
+  typecheck, oxlint (no new warnings), build. Main chunk 192 KB gzip; supabase-js still lazy (guest boot doesn't load it).
+- **Guest offline** (production build, Chromium): page controlled by the service worker; offline: dashboard, a mission,
+  the Arena with Monaco and Settings all work; no errors.
+- **Member offline e2e** (production build + local Supabase stack, iPhone 13 profile), 17/17: sign in, create a character,
+  clear a mission online (server 50 XP) → offline: clear the next mission on the phone tabs, reward screen says it is saved on
+  the device, HUD "Offline · waiting to sync", nothing reaches the server → reload offline with an expired access token: the
+  account opens from the device copy → reconnect: the queue syncs, the server awards the mission (125 XP, submission
+  "awarded"), chip clears, queue empty → a second (desktop) device shows the account's coins, and refreshes when it regains
+  focus after the phone clears another mission (30 → 70). No page errors.
+- Phase 7 account e2e re-run after the changes: 28/28. `/__verify`: 49 exercises, 0 failing.
+- Screenshots (iPhone 13, iPad portrait/landscape): Arena tabs, key bar, Options sheet, mission tabs, tablet side-by-side.
+
+**Known limitations**
+- Offline play needs one online visit first (to cache the app and, for accounts, the account's data).
+- Copilot, sign-in/sign-up, creating/duplicating/deleting projects and resetting the account need a connection.
+- If two devices clear the same mission while one is offline, the later sync is practice (no double XP), as designed.
+- iOS: no install prompt API; the steps are shown instead. Safari may evict offline data after weeks without use.
+
 ## Exact next steps
-1. Owner: set Auth URL configuration if not done (see `docs/BACKEND.md`), then sign up in the app (`npm run dev`), confirm the
-   email, import the guest save and clear a mission.
-2. Phase 8 (PWA & mobile): manifest + service worker, offline content cache, offline queue for account saves, mobile Arena.
+1. Owner: redeploy the `game` function from `supabase/dashboard/game-function.ts` (Edge Functions → game → Code → paste →
+   Deploy; JWT verification stays OFF). Then create a character in the app and clear a mission while signed in.
+2. Phase 9 (Testing, quality & deployment): move the Playwright scripts into the repo as an e2e suite, accessibility audit,
+   performance, error handling review, deploy to Vercel (set the two `VITE_SUPABASE_*` variables, add the Vercel URL to
+   Supabase Auth's Site URL / redirect list).

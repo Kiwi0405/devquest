@@ -149,6 +149,12 @@ describe('game function: awarding', () => {
     expect(db.row!.profile.xp).toBe(50)
   })
 
+  it('records a submission without code (quiz-only missions) with no files key, not a JSON null', async () => {
+    const db = fakeDb()
+    await handle(record(mission('forest-roots-1')), deps(db))
+    expect(db.commits[0].submissions[0]).not.toHaveProperty('files')
+  })
+
   it('rate-limits bursts of submissions', async () => {
     const db = fakeDb()
     db.row!.recent_submissions = 20

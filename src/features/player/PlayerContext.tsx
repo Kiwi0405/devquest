@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Files } from '@/curriculum/content'
 import type { Repository } from '@/data/repository'
+import { SyncingRepository } from '@/data/syncingRepository'
 import type { ActivityEvent, NewProfileInput, PlayerNotification, PlayerProgress, PlayerProfile, PlayerRecords, PlayerSettings, ProfilePatch } from '@/data/types'
 import type { GameEvent, Reward } from '@/game/engine'
 import { dailyFor, dayKey } from '@/game/dailyQuests'
@@ -46,7 +47,7 @@ export function PlayerProvider({ repository, children }: { repository: Repositor
   const [activity, setActivity] = useState<ActivityEvent[]>([])
   const [records, setRecords] = useState<PlayerRecords>(() => ({ achievements: {}, skills: {}, daily: dailyFor(null, dayKey(new Date())), ledger: [] }))
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (background = false) => {
     try {
       const [p, n, s, pr, a, r] = await Promise.all([
         repository.getProfile(), repository.listNotifications(), repository.getSettings(), repository.getProgress(), repository.listActivity(), repository.getRecords(),
@@ -60,6 +61,8 @@ export function PlayerProvider({ repository, children }: { repository: Repositor
       setError(null)
       setStatus('ready')
     } catch (e) {
+      // a background refresh that fails (e.g. offline) keeps what is on screen
+      if (background) return
       setError(e instanceof Error ? e.message : 'Could not load your save data.')
       setStatus('error')
     }
@@ -68,6 +71,27 @@ export function PlayerProvider({ repository, children }: { repository: Repositor
   useEffect(() => {
     void reload()
   }, [reload])
+
+  // Cross-device sync (account saves): pick up changes made on another device when the app comes back into view or
+  // back online, and the server's verdict after queued offline results were sent.
+  useEffect(() => {
+    if (!(repository instanceof SyncingRepository)) return
+    const refresh = () => { void reload(true) }
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    const off = repository.onSynced(refresh)
+    // while offline results wait, keep trying (the browser's online event is not always reliable)
+    const timer = window.setInterval(() => {
+      if (repository.getStatus().pending && navigator.onLine !== false) void repository.flush()
+    }, 30_000)
+    window.addEventListener('online', refresh)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      off()
+      window.clearInterval(timer)
+      window.removeEventListener('online', refresh)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [repository, reload])
 
   const value = useMemo<PlayerState>(
     () => ({

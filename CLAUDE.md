@@ -28,9 +28,12 @@ src/
                   engine.ts (applyEvent → new state + rewards). No React, no I/O. Must be unit-tested.
   curriculum/     worlds.ts (outlines) + content.ts types + forest/*, city/*, cyber/* step content (cyber/cases.ts = /cyber case files) (lessons, quizzes, code steps with checks,
                   hints, solutions) + missionContent.ts registry. supabase/build/catalog.ts generates the DB seed from it.
-  data/           Repository interface + implementations (localRepository = guest/device save, supabaseRepository = account).
+  data/           Repository interface + implementations (localRepository = guest/device save, supabaseRepository = account,
+                  syncingRepository = offline snapshot + sync queue around the account save).
                   UI never touches storage directly.
-  features/account/  AccountProvider (auth state, picks the repository), SaveBoot, onboarding sign-in/import card
+  features/account/  AccountProvider (auth state, picks the repository, offline start-up), SaveBoot, onboarding sign-in/import card,
+                  SyncStatus (HUD sync chip, refused-sync notes)
+  features/pwa/   service worker registration, install/update state, install card + banner, toasts
   lib/            small helpers (cn, validation, time, supabase.ts = lazy supabase-js client + storedUser())
   pages/          route-level screens (heavier ones are lazy-loaded in app/App.tsx)
   dev/            dev-only tools (art gallery), never shipped
@@ -63,6 +66,19 @@ src/
   the learner's fix. Never point a lab at a real system. Check code must not redeclare harness helpers
   (`expect $ $$ click input submit key wait until logs api storage db`). Worlds can set `unlockAfter` (Cyber opens after City).
 - **Editor:** `features/editor/SmartEditor` = lazy Monaco on desktop, textarea `CodeEditor` on touch. Monaco must never enter the main bundle.
+  Reach Monaco only through `./MonacoEditor` (lazy) or `features/editor/warm.ts`; importing `./monaco` elsewhere drags its
+  chunks into the service worker precache. The touch editor has a coding key bar and a 16px font (iOS zoom).
+- **PWA & offline (Phase 8):** `vite-plugin-pwa` (generateSW, prompt to reload). Precache = app + all route/content chunks;
+  Monaco is excluded by the `findEditorFiles` plugin in `vite.config.ts` and runtime-cached (`devquest-editor`) after
+  `warm.ts` loads it on desktops. Registration and UI in `features/pwa/` (off in dev and in the hash-router preview build).
+  Members' saves go through `data/syncingRepository.ts` (wraps SupabaseRepository): device snapshot + FIFO queue in
+  `devquest:offline:<uid>:v1`, offline results checked with `eventError` and applied with `applyEvent` locally, then replayed
+  through the `game` function on reconnect (the server stays the judge). Errors: `OfflineError` (queue), `RetryLaterError`
+  and `SignInRequiredError` (keep queue, retry), other `RepositoryError` (drop + report). Every request first calls
+  `ensureSession()`: never send account requests with only the public key. Never treat the snapshot as the source of truth.
+- **Mobile layouts:** phones (< 768px, `PHONE_QUERY` in `lib/useMediaQuery.ts`) get `SegmentedTabs` for Code/Preview/Console
+  (Arena) and Task/Code/Preview (missions) with all panes kept mounted; secondary actions go in a bottom sheet (`<Dialog sheet>`).
+  Tablets show editor and preview side by side from `md`.
 - **AI (Phase 5):** browser → Supabase Edge Function `copilot` (`supabase/functions/copilot/`) → Gemini or Groq free tier,
   streamed as SSE. AI keys live only in Edge Function secrets (`GEMINI_API_KEY`/`GROQ_API_KEY`), never in `VITE_*`.
   Identity = Supabase anonymous session created on first Copilot use (needs "Allow anonymous sign-ins").

@@ -11,6 +11,7 @@ import { ACTIVITY_META } from '@/features/activity/ActivityIcon'
 import { CharacterAvatar } from '@/features/characters/CharacterAvatar'
 import { getCharacter } from '@/features/characters/characters'
 import { usePlayer, useProfile } from '@/features/player/PlayerContext'
+import { InstallBanner } from '@/features/pwa/InstallBanner'
 import { WorldScene } from '@/features/worlds/WorldScene'
 import { ACHIEVEMENTS } from '@/game/achievements'
 import { QUEST_BY_ID } from '@/game/dailyQuests'
@@ -34,6 +35,7 @@ export function DashboardPage() {
 
   return (
     <div className="grid gap-5 xl:grid-cols-12">
+      <InstallBanner />
       {/* Hero: current world */}
       <Panel className="relative overflow-hidden p-0 xl:col-span-8">
         <WorldScene world={world.id} className="absolute inset-0 h-full w-full" />

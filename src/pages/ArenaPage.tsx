@@ -1,5 +1,5 @@
-import { AlertTriangle, ArrowLeft, Bot, Code2, Copy, FilePlus2, FolderGit2, Loader2, Pencil, Play, Save, Zap } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { AlertTriangle, ArrowLeft, Bot, Code2, Copy, Ellipsis, Eye, FilePlus2, FolderGit2, Loader2, Pencil, Play, Save, Terminal, Zap } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { Files } from '@/curriculum/content'
 import type { Project, ProjectTemplate } from '@/data/types'
@@ -7,6 +7,7 @@ import { Button, ButtonLink } from '@/design/components/Button'
 import { Chip } from '@/design/components/Chip'
 import { Dialog } from '@/design/components/Dialog'
 import { Panel } from '@/design/components/Panel'
+import { SegmentedTabs } from '@/design/components/SegmentedTabs'
 import { NewProjectDialog, RenameProjectDialog } from '@/features/arena/ProjectDialogs'
 import { TEMPLATES, templateFor } from '@/features/arena/templates'
 import { CopilotPanel } from '@/features/copilot/CopilotPanel'
@@ -15,9 +16,11 @@ import { SmartEditor } from '@/features/editor/SmartEditor'
 import { useRepository } from '@/features/player/PlayerContext'
 import { RunnerPreview } from '@/features/runner/RunnerPreview'
 import { cn } from '@/lib/cn'
+import { PHONE_QUERY, useMediaQuery } from '@/lib/useMediaQuery'
 
 const SCRATCH_KEY = 'arena:scratch'
 const ALL_TABS = ['html', 'css', 'js'] as const
+type Pane = 'code' | 'preview' | 'console'
 
 type Load = { status: 'loading' } | { status: 'missing' } | { status: 'error'; message: string } | { status: 'ready'; project: Project | null; files: Files }
 
@@ -40,6 +43,11 @@ export function ArenaPage() {
   const [pendingTemplate, setPendingTemplate] = useState<ProjectTemplate | null>(null)
   const dirty = useRef(false)
   const [copilotOpen, setCopilotOpen] = useState(false)
+  // phones: one pane at a time (Code / Preview / Console), all kept mounted; tablets and up show them side by side
+  const phone = useMediaQuery(PHONE_QUERY)
+  const [pane, setPane] = useState<Pane>('code')
+  const [errorCount, setErrorCount] = useState(0)
+  const [moreOpen, setMoreOpen] = useState(false)
   const consoleLines = useRef<string[]>([])
   const latestFiles = useRef(files)
   useEffect(() => { latestFiles.current = files })
@@ -86,6 +94,21 @@ export function ArenaPage() {
     setFiles(next)
   }
 
+  function runNow() {
+    setRunToken((n) => n + 1)
+    if (phone && pane === 'code') setPane('preview')
+  }
+
+  async function duplicate() {
+    if (!project) return
+    try {
+      const copy = await repo.duplicateProject(project.id)
+      navigate(`/arena/${copy.id}`)
+    } catch (e) {
+      setSaveState({ kind: 'error', text: e instanceof Error ? e.message : 'Could not duplicate.' })
+    }
+  }
+
   function applyTemplate(id: ProjectTemplate) {
     setScratchTemplate(id)
     change(templateFor(id).files)
@@ -130,35 +153,57 @@ export function ArenaPage() {
         <span className={cn('text-xs', saveState.kind === 'error' ? 'text-[#ff8a9a]' : 'text-dim')} aria-live="polite">
           {saveState.kind === 'saving' ? 'Saving…' : saveState.text}
         </span>
-        <Button size="sm" onClick={() => setRunToken((n) => n + 1)} icon={<Play size={15} fill="currentColor" />}>Run</Button>
-        <Button size="sm" variant="secondary" aria-pressed={autoRun} onClick={() => setAutoRun((v) => !v)} icon={<Zap size={15} className={autoRun ? 'text-neon-cyan' : undefined} />}>
-          Auto-run {autoRun ? 'on' : 'off'}
-        </Button>
-        <Button size="sm" variant="secondary" aria-expanded={copilotOpen} aria-controls="copilot-panel" onClick={() => setCopilotOpen((v) => !v)} icon={<Bot size={15} className="text-[#c3a2ff]" />}>Copilot</Button>
-        {project ? (
-          <Button size="sm" variant="secondary" icon={<Copy size={15} />} onClick={async () => {
-            try {
-              const copy = await repo.duplicateProject(project.id)
-              navigate(`/arena/${copy.id}`)
-            } catch (e) {
-              setSaveState({ kind: 'error', text: e instanceof Error ? e.message : 'Could not duplicate.' })
-            }
-          }}>Duplicate</Button>
+        <Button size="sm" onClick={runNow} icon={<Play size={15} fill="currentColor" />}>Run</Button>
+        {phone ? (
+          <Button size="sm" variant="secondary" aria-haspopup="dialog" onClick={() => setMoreOpen(true)} icon={<Ellipsis size={16} />}>Options</Button>
         ) : (
           <>
-            <Button size="sm" variant="secondary" icon={<FilePlus2 size={15} />} onClick={() => setDialog('template')}>Template</Button>
-            <Button size="sm" variant="secondary" icon={<Save size={15} />} onClick={() => setDialog('save')}>Save as project</Button>
+            <Button size="sm" variant="secondary" aria-pressed={autoRun} onClick={() => setAutoRun((v) => !v)} icon={<Zap size={15} className={autoRun ? 'text-neon-cyan' : undefined} />}>
+              Auto-run {autoRun ? 'on' : 'off'}
+            </Button>
+            <Button size="sm" variant="secondary" aria-expanded={copilotOpen} aria-controls="copilot-panel" onClick={() => setCopilotOpen((v) => !v)} icon={<Bot size={15} className="text-[#c3a2ff]" />}>Copilot</Button>
+            {project ? (
+              <Button size="sm" variant="secondary" icon={<Copy size={15} />} onClick={() => void duplicate()}>Duplicate</Button>
+            ) : (
+              <>
+                <Button size="sm" variant="secondary" icon={<FilePlus2 size={15} />} onClick={() => setDialog('template')}>Template</Button>
+                <Button size="sm" variant="secondary" icon={<Save size={15} />} onClick={() => setDialog('save')}>Save as project</Button>
+              </>
+            )}
           </>
         )}
       </header>
 
-      <div className={cn('grid gap-3', copilotOpen ? 'min-[1800px]:grid-cols-2' : 'lg:grid-cols-2')}>
-        <SmartEditor
-          files={files} onChange={change} tabs={[...ALL_TABS]} markers={markers} onRun={() => setRunToken((n) => n + 1)}
-          label={project ? `Code for ${project.name}` : 'Scratchpad code'}
-          className="h-[420px] lg:h-[calc(100dvh-210px)] lg:min-h-[480px]"
+      {phone && (
+        <SegmentedTabs<Pane>
+          label="Workspace" idPrefix="arena" value={pane} onChange={setPane}
+          className="sticky top-[calc(76px+env(safe-area-inset-top))] z-20"
+          segments={[
+            { id: 'code', label: 'Code', icon: <Code2 size={15} /> },
+            { id: 'preview', label: 'Preview', icon: <Eye size={15} /> },
+            { id: 'console', label: 'Console', icon: <Terminal size={15} />, badge: errorCount },
+          ]}
         />
-        <RunnerPreview files={files} autoRun={autoRun} runToken={runToken} onMarkers={setMarkers} onConsole={(l) => { consoleLines.current = l }} className="h-[460px] lg:h-[calc(100dvh-210px)] lg:min-h-[480px]" />
+      )}
+      <div className={cn('grid gap-3', copilotOpen ? 'min-[1800px]:grid-cols-2' : 'md:grid-cols-2')}>
+        <div id="arena-panel-code" role={phone ? 'tabpanel' : undefined} aria-labelledby={phone ? 'arena-tab-code' : undefined} className={cn('min-w-0', phone && pane !== 'code' && 'hidden')}>
+          <SmartEditor
+            files={files} onChange={change} tabs={[...ALL_TABS]} markers={markers} onRun={runNow}
+            label={project ? `Code for ${project.name}` : 'Scratchpad code'}
+            className="h-[calc(100dvh-300px)] min-h-[340px] md:h-[calc(100dvh-230px)] md:min-h-[480px] lg:h-[calc(100dvh-210px)]"
+          />
+        </div>
+        <div
+          id={phone && pane === 'console' ? 'arena-panel-console' : 'arena-panel-preview'}
+          role={phone ? 'tabpanel' : undefined} aria-labelledby={phone ? `arena-tab-${pane === 'console' ? 'console' : 'preview'}` : undefined}
+          className={cn('min-w-0', phone && pane === 'code' && 'hidden')}
+        >
+          <RunnerPreview
+            files={files} autoRun={autoRun} runToken={runToken} onMarkers={setMarkers} onErrorCount={setErrorCount}
+            onConsole={(l) => { consoleLines.current = l }} view={phone ? (pane === 'console' ? 'console' : 'page') : 'both'}
+            className="h-[calc(100dvh-300px)] min-h-[340px] md:h-[calc(100dvh-230px)] md:min-h-[480px] lg:h-[calc(100dvh-210px)]"
+          />
+        </div>
       </div>
       <p className="text-xs text-dim">
         Your code runs in an isolated, offline sandbox. <code className="font-mono">fetch</code> reaches only the practice City API at <code className="font-mono">/api/…</code>. Copilot can explain, debug and review it.
@@ -169,6 +214,27 @@ export function ArenaPage() {
         historyKey={`arena:${project?.id ?? 'scratch'}`} historyTitle={project?.name ?? 'Scratchpad'}
         getContext={() => ({ kind: 'arena', title: project?.name ?? 'Scratchpad', console: consoleLines.current, files: { html: latestFiles.current.html, css: latestFiles.current.css, js: latestFiles.current.js ?? '' } })}
       />
+
+      <Dialog open={moreOpen} onClose={() => setMoreOpen(false)} title={project ? project.name : 'Scratchpad'} sheet className="w-[min(440px,calc(100vw-24px))]">
+        <div className="grid gap-2">
+          <MoreAction icon={<Zap size={18} className={autoRun ? 'text-neon-cyan' : 'text-dim'} />} pressed={autoRun}
+            label={`Auto-run ${autoRun ? 'on' : 'off'}`} detail="Re-run the preview shortly after you stop typing"
+            onClick={() => setAutoRun((v) => !v)} />
+          <MoreAction icon={<Bot size={18} className="text-[#c3a2ff]" />} label="Ask Copilot" detail="Explain, debug or review this code"
+            onClick={() => { setMoreOpen(false); setCopilotOpen(true) }} />
+          {project ? (
+            <MoreAction icon={<Copy size={18} className="text-dim" />} label="Duplicate project" detail="Make a copy in My Projects"
+              onClick={() => { setMoreOpen(false); void duplicate() }} />
+          ) : (
+            <>
+              <MoreAction icon={<FilePlus2 size={18} className="text-dim" />} label="Start from a template" detail="Replaces the scratchpad's code"
+                onClick={() => { setMoreOpen(false); setDialog('template') }} />
+              <MoreAction icon={<Save size={18} className="text-dim" />} label="Save as project" detail="Keep it in My Projects"
+                onClick={() => { setMoreOpen(false); setDialog('save') }} />
+            </>
+          )}
+        </div>
+      </Dialog>
 
       <NewProjectDialog
         open={dialog === 'save'} onClose={() => setDialog(null)} files={files} template={scratchTemplate}
@@ -202,5 +268,18 @@ export function ArenaPage() {
         </div>
       </Dialog>
     </div>
+  )
+}
+
+function MoreAction({ icon, label, detail, onClick, pressed }: { icon: ReactNode; label: string; detail: string; onClick(): void; pressed?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={pressed}
+      className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-void/40 px-4 py-3 text-left hover:border-line-strong active:bg-raised">
+      {icon}
+      <span className="min-w-0">
+        <span className="block font-medium text-ink">{label}</span>
+        <span className="block text-xs text-dim">{detail}</span>
+      </span>
+    </button>
   )
 }

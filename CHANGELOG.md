@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.8.0 — 2026-12-17 · Phase 8: Mobile & PWA
+- **Install DevQuest as an app** on Android, iPhone/iPad, Windows, macOS and Chromebooks. It opens full-screen from your
+  home screen or dock, with shortcuts to Missions, the Code Arena and the World Map. Settings → *Install & offline* shows how
+  on each browser, and phones get a small one-time suggestion on the dashboard.
+- **Works offline**: after your first visit, the whole app, every mission, quiz, lab and boss, and the Code Arena open without
+  a connection. Code checks and previews run on your device anyway. Copilot needs the internet.
+- **Accounts sync when you're back online**: clear missions with no connection and DevQuest saves the result on your device,
+  then sends it when the connection returns. The server still checks every result and awards the XP itself. Drafts, project
+  edits and settings sync the same way. The top bar shows *Offline* or *N waiting to sync*, and if the server refuses
+  something (say, a mission was already cleared on another device) you're told what happened.
+- **Cross-device**: open DevQuest on another device or come back to the tab and it shows the latest progress from your account.
+- **Mobile Code Arena**: on phones the editor, the preview and the console are thumb-sized tabs (Run jumps to the preview,
+  errors show as a badge), and the rest of the tools live in an *Options* sheet. Tablets show the editor and preview side by side.
+- **Touch coding**: a key bar for the symbols that are slow to type on a phone (Tab, < > / = " ' { } ( ) [ ] ; : . # -), and
+  a 16px code font so phones no longer zoom into the editor.
+- Mission and boss workspaces on phones use *Task / Code / Preview* tabs; a failed check run shows you which objectives are missing.
+- When a new version is published, DevQuest offers to reload instead of changing under you.
+- Fix: clearing a quiz-only mission while signed in no longer fails to save (the game function needs redeploying; see TODO).
+
 ## 0.7.0 — 2026-12-17 · Phase 7: Backend & user accounts
 - **Accounts**: create an account with email and password, sign in on any device, reset a forgotten password, change it
   from the new **Account** page. Playing as a guest still works exactly as before.

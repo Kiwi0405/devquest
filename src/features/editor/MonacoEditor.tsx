@@ -5,6 +5,9 @@ import { FILE_NAMES, type FileTab } from '@/features/missions/fileNames'
 import { cn } from '@/lib/cn'
 import { setupMonaco } from './monaco'
 
+// eslint-disable-next-line react-refresh/only-export-components -- used only through a dynamic import
+export { warmUp } from './monaco'
+
 const LANGUAGE: Record<FileTab, string> = { html: 'html', css: 'css', js: 'javascript' }
 
 export interface EditorMarker {

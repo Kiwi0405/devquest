@@ -166,9 +166,11 @@ function recordOnce(row: StateRow, event: GameEvent, files: Files | null, timeZo
   }
   const journal = journalFor(event, result.rewards)
   const practice = result.rewards.some((r) => r.kind === 'practice')
+  // no code (quiz-only missions): leave `files` out, so the column is SQL NULL rather than a JSON null its check refuses
+  const code = files ? { files } : {}
   const submission: Submission = event.type === 'mission-complete'
-    ? { mission_id: event.missionId, files, hints_used: event.hintsUsed, solution_viewed: event.solutionViewed, copilot_used: event.copilotUsed === true, score: event.score ?? null, outcome: practice ? 'practice' : 'awarded' }
-    : { world_id: event.worldId, files, hints_used: event.hintsUsed, solution_viewed: false, copilot_used: false, outcome: practice ? 'practice' : 'awarded' }
+    ? { mission_id: event.missionId, ...code, hints_used: event.hintsUsed, solution_viewed: event.solutionViewed, copilot_used: event.copilotUsed === true, score: event.score ?? null, outcome: practice ? 'practice' : 'awarded' }
+    : { world_id: event.worldId, ...code, hints_used: event.hintsUsed, solution_viewed: false, copilot_used: false, outcome: practice ? 'practice' : 'awarded' }
   return { payload: { ...diff(before, result.state, timeZone), ...journal, submissions: [submission] }, rewards: result.rewards }
 }
 

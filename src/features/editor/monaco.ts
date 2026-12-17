@@ -15,6 +15,19 @@ declare global {
 
 let ready = false
 
+/**
+ * Loads everything the editor fetches lazily (HTML, CSS and JavaScript support and their workers) without showing an
+ * editor, so the service worker caches it and Monaco also works offline later.
+ */
+export function warmUp() {
+  setupMonaco()
+  const models = (['html', 'css', 'javascript'] as const).map((lang) => monaco.editor.createModel('', lang))
+  for (const W of [EditorWorker, CssWorker, HtmlWorker, TsWorker]) {
+    try { new W().terminate() } catch { /* workers unavailable */ }
+  }
+  window.setTimeout(() => models.forEach((m) => m.dispose()), 5000)
+}
+
 /** Reads a design token, so the editor theme follows index.css instead of hardcoding colours here. */
 function token(name: string, fallback: string): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim()

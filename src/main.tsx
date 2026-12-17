@@ -6,6 +6,9 @@ import { LocalRepository } from '@/data/localRepository'
 import { pickStorage } from '@/data/memoryStorage'
 import { AccountProvider } from '@/features/account/AccountContext'
 import { SaveBoot } from '@/features/account/SaveBoot'
+import '@/features/pwa/pwaStore' // listens for the browser's install prompt from the first moment
+import { PwaToasts } from '@/features/pwa/PwaToasts'
+import { registerServiceWorker } from '@/features/pwa/register'
 
 const { storage, persistent } = pickStorage()
 // The guest save on this device. Signed-in learners use their account save instead (see AccountProvider).
@@ -23,5 +26,8 @@ createRoot(document.getElementById('root')!).render(
         <App />
       </SaveBoot>
     </AccountProvider>
+    <PwaToasts />
   </StrictMode>,
 )
+
+void registerServiceWorker()

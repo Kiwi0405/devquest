@@ -8,11 +8,14 @@ import { CharacterAvatar } from '@/features/characters/CharacterAvatar'
 import { CharacterDossier, CharacterGrid } from '@/features/characters/CharacterPicker'
 import { getCharacter } from '@/features/characters/characters'
 import { usePlayer, useProfile, useRepository } from '@/features/player/PlayerContext'
+import { InstallCard } from '@/features/pwa/InstallCard'
+import { useScrollToHash } from '@/lib/useScrollToHash'
 import { levelForXp, rankForLevel } from '@/game/levels'
 import { cn } from '@/lib/cn'
 import { NICKNAME_MAX, validateNickname } from '@/lib/validation'
 
 export function SettingsPage() {
+  useScrollToHash()
   const profile = useProfile()
   const { settings, updateProfile, updateSettings, resetAll } = usePlayer()
   const onAccount = useRepository().kind === 'account'
@@ -106,6 +109,13 @@ export function SettingsPage() {
           />
         </div>
       </Panel>
+
+      <div id="install" className="scroll-mt-24">
+        <Panel className="p-5 sm:p-6">
+          <SectionTitle eyebrow="App" title="Install & offline" />
+          <InstallCard />
+        </Panel>
+      </div>
 
       <Panel className="border-neon-red/30 p-5 sm:p-6">
         <SectionTitle eyebrow="Danger zone" title="Reset save data" />

@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/design/components/Button'
 import { LogoMark } from '@/design/components/Logo'
-import { SupabaseRepository } from '@/data/supabaseRepository'
+import { SyncingRepository } from '@/data/syncingRepository'
 import { PlayerProvider } from '@/features/player/PlayerContext'
 import { useAccount } from './AccountContext'
 
@@ -33,6 +33,6 @@ export function SaveBoot({ children }: { children: ReactNode }) {
       </div>
     )
   }
-  const key = repository instanceof SupabaseRepository ? `account:${repository.userId}` : 'device'
+  const key = repository instanceof SyncingRepository ? `account:${repository.userId}` : 'device'
   return <PlayerProvider key={key} repository={repository}>{children}</PlayerProvider>
 }

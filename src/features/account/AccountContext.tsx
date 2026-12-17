@@ -3,11 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { LocalRepository } from '@/data/localRepository'
 import type { Repository } from '@/data/repository'
 import { SupabaseRepository } from '@/data/supabaseRepository'
+import { SyncingRepository } from '@/data/syncingRepository'
 import { getSupabase, hasAuthRedirect, storedUser, supabaseConfigured } from '@/lib/supabase'
 
 /**
  * Who is playing. A guest's save lives on this device (LocalRepository). A signed-in member's save lives in their
- * DevQuest account (SupabaseRepository): Supabase is the source of truth and XP is awarded server-side.
+ * DevQuest account (SupabaseRepository): Supabase is the source of truth and XP is awarded server-side. The account save is
+ * wrapped in SyncingRepository so a member can keep playing offline; their results sync when the connection returns.
  * supabase-js is loaded only when an account session exists or the learner signs in.
  */
 export type AccountStatus = 'guest' | 'connecting' | 'member' | 'error'
@@ -37,6 +39,9 @@ interface AccountState {
 
 const Ctx = createContext<AccountState | null>(null)
 
+/** How long start-up waits for the auth server before opening a member's account from the device copy. */
+const SLOW_NETWORK_MS = 8000
+
 export class AccountError extends Error {}
 
 export function AccountProvider({ deviceSave, children }: { deviceSave: LocalRepository; children: ReactNode }) {
@@ -49,10 +54,12 @@ export function AccountProvider({ deviceSave, children }: { deviceSave: LocalRep
   const [recovering, setRecovering] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const subscribed = useRef(false)
+  const client0 = useRef<SupabaseClient | null>(null)
 
   /** Loads supabase-js once and follows sign-in, sign-out and token events from then on. */
   const connect = useCallback(async (): Promise<SupabaseClient> => {
     const sb = await getSupabase()
+    client0.current = sb
     if (!subscribed.current) {
       subscribed.current = true
       sb.auth.onAuthStateChange((event, session) => {
@@ -75,10 +82,31 @@ export function AccountProvider({ deviceSave, children }: { deviceSave: LocalRep
     if (!needsClient && attempt === 0) return
     let cancelled = false
     ;(async () => {
+      // A member who was signed in on this device can open their account offline, from the copy kept on the device
+      // (SyncingRepository). supabase-js would otherwise keep retrying an expired token's refresh before answering.
+      const stored = storedUser()
+      const offlineMember = stored && !stored.anonymous ? stored : null
+      const openOffline = () => {
+        setUser({ id: offlineMember!.id, email: offlineMember!.email })
+        setStatus('member')
+      }
       try {
         const sb = await connect()
-        const { data, error: e } = await sb.auth.getSession()
         if (cancelled) return
+        if (offlineMember && navigator.onLine === false) {
+          openOffline()
+          void sb.auth.getSession().catch(() => {}) // refreshes the session once the connection returns
+          return
+        }
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const slow = new Promise<'slow'>((resolve) => { timer = setTimeout(() => resolve('slow'), offlineMember ? SLOW_NETWORK_MS : 60_000) })
+        const answer = await Promise.race([sb.auth.getSession(), slow]).finally(() => clearTimeout(timer))
+        if (cancelled) return
+        if (answer === 'slow') {
+          if (offlineMember) return openOffline()
+          throw new Error('network: no answer')
+        }
+        const { data, error: e } = answer
         if (e) throw e
         const u = data.session?.user
         if (u && !u.is_anonymous) {
@@ -89,7 +117,9 @@ export function AccountProvider({ deviceSave, children }: { deviceSave: LocalRep
         }
       } catch (err) {
         if (cancelled) return
-        setError(err instanceof Error && /fetch|network/i.test(err.message)
+        const offline = isNetworkError(err)
+        if (offline && offlineMember && client0.current) return openOffline()
+        setError(offline
           ? "Couldn't reach DevQuest's server to open your account."
           : 'Your account session could not be restored.')
         setStatus('error')
@@ -101,7 +131,7 @@ export function AccountProvider({ deviceSave, children }: { deviceSave: LocalRep
 
   const repository = useMemo<Repository | null>(() => {
     if (status === 'guest') return deviceSave
-    if (status === 'member' && client && user) return new SupabaseRepository(client, user.id)
+    if (status === 'member' && client && user) return new SyncingRepository(new SupabaseRepository(client, user.id), user.id, window.localStorage)
     return null
   }, [status, client, user, deviceSave])
 
@@ -121,6 +151,7 @@ export function AccountProvider({ deviceSave, children }: { deviceSave: LocalRep
     },
     async signOut() {
       const sb = await connect()
+      if (user) SyncingRepository.forgetSnapshot(window.localStorage, user.id)
       // local scope: ends this device's session even when offline
       const { error: e } = await sb.auth.signOut({ scope: 'local' })
       if (e) throw new AccountError(authMessage(e))
@@ -157,6 +188,12 @@ export function useAccount(): AccountState {
   const ctx = useContext(Ctx)
   if (!ctx) throw new Error('useAccount must be used inside <AccountProvider>')
   return ctx
+}
+
+function isNetworkError(err: unknown): boolean {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true
+  const e = err as { message?: string; name?: string } | null
+  return /fetch|network|load failed/i.test(e?.message ?? '') || e?.name === 'AuthRetryableFetchError'
 }
 
 function redirectUrl(): string {

@@ -2,14 +2,19 @@ import { Wrench } from 'lucide-react'
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import type { Files } from '@/curriculum/content'
 import { cn } from '@/lib/cn'
+import { COARSE_QUERY, useMediaQuery } from '@/lib/useMediaQuery'
 import { FILE_NAMES } from './fileNames'
 import { BOILERPLATE_LINES, expandBoilerplate, findAbbreviation } from './emmet'
 
 type Tab = keyof Files
 
-const FONT_PX = 13
-const LINE_PX = FONT_PX * 1.6
+/** 13px with a mouse; 16px on touch screens, so iOS doesn't zoom into the editor and code is easy to read. */
+const DESKTOP_FONT_PX = 13
+const TOUCH_FONT_PX = 16
 const PAD_PX = 12
+
+/** Keys that are slow to reach on a phone keyboard, shown above the code on touch screens. */
+const CODE_KEYS = ['Tab', '<', '>', '/', '=', '"', "'", '{', '}', '(', ')', '[', ']', ';', ':', '.', '#', '-'] as const
 
 /**
  * A lightweight, accessible code editor (textarea + line numbers), with VS Code habits:
@@ -30,6 +35,9 @@ export function CodeEditor({ files, onChange, tabs = ['html', 'css'], className,
   const [dismissedAt, setDismissedAt] = useState<number | null>(null)
   const [charPx, setCharPx] = useState(7.8)
   const [focused, setFocused] = useState(false)
+  const touch = useMediaQuery(COARSE_QUERY)
+  const FONT_PX = touch ? TOUCH_FONT_PX : DESKTOP_FONT_PX
+  const LINE_PX = FONT_PX * 1.6
   const gutter = useRef<HTMLDivElement>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const id = useId()
@@ -61,6 +69,17 @@ export function CodeEditor({ files, onChange, tabs = ['html', 'css'], className,
     const r = expandBoilerplate(value, abbr)
     write(r.value, r.caret)
     area.current?.focus()
+  }
+
+  /** A key from the touch key bar: inserts at the caret and keeps the keyboard open. */
+  function insertKey(key: (typeof CODE_KEYS)[number]) {
+    const el = area.current
+    if (!el) return
+    const s = el.selectionStart
+    const end = el.selectionEnd
+    const text = key === 'Tab' ? '  ' : key
+    write(value.slice(0, s) + text + value.slice(end), s + text.length)
+    setDismissedAt(null)
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -124,10 +143,28 @@ export function CodeEditor({ files, onChange, tabs = ['html', 'css'], className,
             {FILE_NAMES[t]}
           </button>
         ))}
-        <span className="ml-auto hidden pb-1.5 truncate whitespace-nowrap font-mono text-[10px] text-faint sm:inline" title="Type ! then Tab for the HTML5 boilerplate. Press Esc then Tab to leave the editor.">{tab === 'html' ? '! Tab: boilerplate · ' : ''}Esc Tab: exit</span>
+        <span className="ml-auto hidden pb-1.5 [@media(pointer:coarse)]:!hidden truncate whitespace-nowrap font-mono text-[10px] text-faint sm:inline" title="Type ! then Tab for the HTML5 boilerplate. Press Esc then Tab to leave the editor.">{tab === 'html' ? '! Tab: boilerplate · ' : ''}Esc Tab: exit</span>
       </div>
+      {touch && (
+        <div role="toolbar" aria-label="Code keys" className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-surface/60 px-2 py-1.5 [scrollbar-width:none]">
+          {CODE_KEYS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              tabIndex={-1}
+              // pointerdown + preventDefault keeps focus (and the on-screen keyboard) in the editor
+              onPointerDown={(e) => { e.preventDefault(); insertKey(k) }}
+              onClick={(e) => { if (e.detail === 0) insertKey(k) }}
+              aria-label={k === 'Tab' ? 'Indent' : `Insert ${k}`}
+              className={cn('h-9 shrink-0 rounded-lg border border-line bg-raised font-mono text-[15px] text-ink active:border-neon-cyan/70 active:bg-neon-cyan/15', k === 'Tab' ? 'px-3 text-xs' : 'min-w-9 px-2')}
+            >
+              {k === 'Tab' ? '⇥ Tab' : k}
+            </button>
+          ))}
+        </div>
+      )}
       <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`} className="relative flex min-h-0 flex-1">
-        <div ref={gutter} aria-hidden className="w-10 shrink-0 select-none overflow-hidden border-r border-line py-3 pr-2 text-right font-mono text-[13px] leading-[1.6] text-faint">
+        <div ref={gutter} aria-hidden style={{ fontSize: FONT_PX, lineHeight: `${LINE_PX}px` }} className="w-10 shrink-0 select-none overflow-hidden border-r border-line py-3 pr-2 text-right font-mono text-faint">
           {Array.from({ length: lines }, (_, i) => <div key={i}>{i + 1}</div>)}
         </div>
         <div className="relative min-w-0 flex-1">
@@ -151,7 +188,8 @@ export function CodeEditor({ files, onChange, tabs = ['html', 'css'], className,
             autoCorrect="off"
             autoComplete="off"
             wrap="off"
-            className="h-full w-full resize-none bg-transparent p-3 font-mono text-[13px] leading-[1.6] text-ink caret-neon-cyan outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neon-cyan/60"
+            style={{ fontSize: FONT_PX, lineHeight: `${LINE_PX}px` }}
+            className="h-full w-full resize-none bg-transparent p-3 font-mono text-ink caret-neon-cyan outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neon-cyan/60"
           />
           {suggest && (
             <div

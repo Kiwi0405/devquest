@@ -19,7 +19,7 @@ function build(files: Files): Run {
  * Runs the learner's page with its JavaScript in the script sandbox (`sandbox="allow-scripts"`, opaque origin,
  * offline) and shows its console. Re-runs shortly after the code stops changing, or on demand.
  */
-export function RunnerPreview({ files, className, autoRun = true, runToken = 0, onMarkers, onConsole, consoleOnly }: {
+export function RunnerPreview({ files, className, autoRun = true, runToken = 0, onMarkers, onConsole, onErrorCount, consoleOnly, view = 'both' }: {
   files: Files
   className?: string
   autoRun?: boolean
@@ -29,8 +29,12 @@ export function RunnerPreview({ files, className, autoRun = true, runToken = 0, 
   onMarkers?(markers: EditorMarker[]): void
   /** The console as text lines, whenever it changes (Copilot context). */
   onConsole?(lines: string[]): void
+  /** How many errors the console shows (phone tab badges). */
+  onErrorCount?(count: number): void
   /** Hide the page area (pure JavaScript exercises). Defaults to "when there is no HTML". */
   consoleOnly?: boolean
+  /** Phones show the page and the console as separate tabs; both keep running whichever is shown. */
+  view?: 'both' | 'page' | 'console'
 }) {
   const [device, setDevice] = useState<'desktop' | 'phone'>('desktop')
   const [run, setRun] = useState<Run>(() => build(files))
@@ -40,7 +44,8 @@ export function RunnerPreview({ files, className, autoRun = true, runToken = 0, 
   const latestFiles = useRef(files)
   const markersCb = useRef(onMarkers)
   const consoleCb = useRef(onConsole)
-  useEffect(() => { latestFiles.current = files; markersCb.current = onMarkers; consoleCb.current = onConsole })
+  const errorsCb = useRef(onErrorCount)
+  useEffect(() => { latestFiles.current = files; markersCb.current = onMarkers; consoleCb.current = onConsole; errorsCb.current = onErrorCount })
   useEffect(() => { consoleCb.current?.(entries.map((e) => `[${e.level}] ${e.text}${e.line ? ` (script.js:${e.line})` : ''}`)) }, [entries])
 
   const start = useCallback(() => setRun(build(latestFiles.current)), [])
@@ -83,13 +88,16 @@ export function RunnerPreview({ files, className, autoRun = true, runToken = 0, 
 
   const pageless = consoleOnly ?? !files.html.trim()
   const errors = entries.filter((e) => e.level === 'error').length
+  useEffect(() => { errorsCb.current?.(errors) }, [errors])
+  const hidePage = pageless || view === 'console'
+  const hideConsole = view === 'page' && !pageless
 
   return (
     <div className={cn('flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface', className)}>
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-1.5">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-dim">{pageless ? 'Output' : 'Preview'}</span>
+        <span className="font-mono text-[11px] uppercase tracking-wider text-dim">{pageless ? 'Output' : view === 'console' ? 'Console' : 'Preview'}</span>
         <div className="flex items-center gap-1">
-          {!pageless && (
+          {!hidePage && (
             <div role="group" aria-label="Preview width" className="flex gap-1">
               {([['desktop', Monitor, 'Desktop width'], ['phone', Smartphone, 'Phone width (375px)']] as const).map(([d, Icon, label]) => (
                 <button key={d} onClick={() => setDevice(d)} aria-pressed={device === d} aria-label={label} title={label}
@@ -106,19 +114,19 @@ export function RunnerPreview({ files, className, autoRun = true, runToken = 0, 
       </div>
 
       {/* the page itself: hidden (but still running) for console-only exercises */}
-      <div className={cn('min-h-0 justify-center overflow-auto bg-code-bg p-2', pageless ? 'sr-only' : 'flex flex-[3]')} aria-hidden={pageless || undefined}>
+      <div className={cn('min-h-0 justify-center overflow-auto bg-code-bg p-2', hidePage ? 'sr-only' : 'flex flex-[3]')} aria-hidden={hidePage || undefined}>
         <iframe
           key={run.nonce}
           ref={frame}
           title={pageless ? 'Script sandbox' : 'Live preview of your page'}
           sandbox="allow-scripts"
           srcDoc={run.doc.html}
-          tabIndex={pageless ? -1 : undefined}
+          tabIndex={hidePage ? -1 : undefined}
           className={cn('h-full min-h-[200px] rounded-md border-0 bg-white transition-[width] duration-300', device === 'phone' ? 'w-[375px] max-w-full' : 'w-full')}
         />
       </div>
 
-      <section aria-label="Console" className={cn('flex min-h-0 flex-col border-line bg-code-bg', pageless ? 'flex-1' : 'flex-[2] border-t')}>
+      <section aria-label="Console" className={cn('min-h-0 flex-col border-line bg-code-bg', hideConsole ? 'hidden' : 'flex', hidePage ? 'flex-1' : 'flex-[2] border-t')}>
         <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1">
           <Terminal size={13} className="text-dim" aria-hidden />
           <span className="font-mono text-[11px] uppercase tracking-wider text-dim">Console</span>

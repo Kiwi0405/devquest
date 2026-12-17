@@ -1222,9 +1222,10 @@ function recordOnce(row, event, files, timeZone, deps) {
 	}
 	const journal = journalFor(event, result.rewards);
 	const practice = result.rewards.some((r) => r.kind === "practice");
+	const code = files ? { files } : {};
 	const submission = event.type === "mission-complete" ? {
 		mission_id: event.missionId,
-		files,
+		...code,
 		hints_used: event.hintsUsed,
 		solution_viewed: event.solutionViewed,
 		copilot_used: event.copilotUsed === true,
@@ -1232,7 +1233,7 @@ function recordOnce(row, event, files, timeZone, deps) {
 		outcome: practice ? "practice" : "awarded"
 	} : {
 		world_id: event.worldId,
-		files,
+		...code,
 		hints_used: event.hintsUsed,
 		solution_viewed: false,
 		copilot_used: false,

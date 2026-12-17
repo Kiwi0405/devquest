@@ -6,6 +6,7 @@ import { CommandPalette } from './CommandPalette'
 import { MobileNav } from './MobileNav'
 import { Sidebar } from './Sidebar'
 import { TopHud } from './TopHud'
+import { SyncNotes } from '@/features/account/SyncStatus'
 
 export function AppShell() {
   const [searchOpen, setSearchOpen] = useState(false)
@@ -32,6 +33,7 @@ export function AppShell() {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopHud onOpenSearch={() => setSearchOpen(true)} />
+        <SyncNotes />
         <main id="main" className="flex-1 px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:px-8 lg:pb-10">
           <AnimatePresence mode="wait">
             <motion.div

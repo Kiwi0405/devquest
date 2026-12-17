@@ -75,8 +75,15 @@ The SQL and function files are generated: `node scripts/build-backend.mjs` (a te
   mimics Supabase's URL layout, then `VITE_SUPABASE_URL=<gateway> npm run dev`. The Supabase CLI (`supabase start`) does the
   same with Docker if it's available.
 
+## Redeploying after a change
+When `supabase/functions/game/` changes, `npm run build:backend` regenerates `supabase/dashboard/game-function.ts`. Paste it
+into the dashboard: Edge Functions → `game` → Code → replace everything → Deploy (keep "Enforce JWT verification" off).
+Phase 8 changed it once: quiz-only missions now leave `files` out of the submission (a JSON null failed the check constraint).
+
 ## Known limitations
 - Checks run in the browser (see Anti-cheat model).
-- Account play needs a connection; offline play with a sync queue arrives with the PWA (Phase 8).
+- Offline play (Phase 8): the app keeps the account's last-known data on the device and queues offline results; on reconnect
+  they go through the `game` function like any other request, so the server re-checks and awards them (or refuses them, and
+  the learner is told). Nothing the device computes offline is ever written to the account directly.
 - No self-service account deletion yet (Reset progress deletes all progress; the login itself stays).
 - No captcha on sign-up; add Turnstile before a public launch.

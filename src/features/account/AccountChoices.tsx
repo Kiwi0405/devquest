@@ -2,7 +2,7 @@ import { CheckCircle2, Cloud, Loader2, LogIn, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, ButtonLink } from '@/design/components/Button'
 import type { PlayerProfile } from '@/data/types'
-import { SupabaseRepository } from '@/data/supabaseRepository'
+import { SyncingRepository } from '@/data/syncingRepository'
 import { getCharacter } from '@/features/characters/characters'
 import { usePlayer } from '@/features/player/PlayerContext'
 import { useAccount } from './AccountContext'
@@ -48,7 +48,7 @@ function ImportCard({ guest }: { guest: PlayerProfile }) {
   const character = getCharacter(guest.characterId)
 
   async function run() {
-    if (!(repository instanceof SupabaseRepository)) return
+    if (!(repository instanceof SyncingRepository)) return
     const created = state.profileCreated === true
     setState({ phase: 'working', profileCreated: created })
     try {

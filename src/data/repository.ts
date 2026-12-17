@@ -4,8 +4,9 @@ import type { ActivityEvent, ChatTurn, NewProjectInput, PlayerRecords, NewProfil
 
 /**
  * Persistence boundary. UI code talks only to this interface.
- * - LocalRepository: device storage; used before accounts exist and as the offline cache.
- * - SupabaseRepository (Phase 7): the source of truth, with RLS and server-side XP awards.
+ * - LocalRepository: the guest save, on this device.
+ * - SupabaseRepository (Phase 7): the account save, the source of truth, with RLS and server-side XP awards.
+ * - SyncingRepository (Phase 8): wraps the account save with an offline snapshot and a queue that syncs on reconnect.
  */
 export interface Repository {
   /** Where this save lives, for honest UI copy. */
@@ -49,3 +50,12 @@ export interface Repository {
 }
 
 export class RepositoryError extends Error {}
+
+/** The server couldn't be reached (no connection). Account saves can wait in the offline queue and retry. */
+export class OfflineError extends RepositoryError {}
+
+/** The server is up but asked us to retry later (rate limit, busy, temporary failure). */
+export class RetryLaterError extends RepositoryError {}
+
+/** The account's sign-in has to be refreshed (or redone) before the server accepts this. Queued work waits; it is never dropped. */
+export class SignInRequiredError extends RetryLaterError {}

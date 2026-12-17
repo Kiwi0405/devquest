@@ -13,7 +13,10 @@
 - [x] Phase 7 deploy (2026-12-17, verified live): SQL Editor → run `supabase/dashboard/accounts-setup.sql`; Edge Functions → new function `game` from
       `supabase/dashboard/game-function.ts`, then turn OFF "Enforce JWT verification"; Authentication → URL Configuration:
       Site URL `http://localhost:5173`, redirect `http://localhost:5173/**`. Steps in `docs/BACKEND.md`.
-- [ ] First real sign-up in the app (confirm the email, import the guest save, clear a mission)
+- [x] First real sign-up in the app, email confirmed (2026-12-17)
+- [ ] **Redeploy the `game` function** (Phase 8 fix for quiz-only missions): Edge Functions → `game` → Code → replace with
+      `supabase/dashboard/game-function.ts` → Deploy. Keep "Enforce JWT verification" OFF.
+- [ ] Create a character as a member and clear a mission (first mission saved to the live account)
 - [ ] Before inviting other learners: custom SMTP (free tier) for sign-up/reset emails; Turnstile captcha.
 - [ ] When deploying (Phase 9): set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel (both public).
 
@@ -46,9 +49,16 @@
 - [x] RLS suite, backend e2e, browser e2e on a local Supabase stack
 - [x] Live check on the owner's project after deploy (guest refused, no public player data, catalogue seeded)
 
+## Phase 8: Mobile & PWA ✅ (2026-12-17)
+- [x] Manifest, icons (incl. maskable + apple-touch), service worker (precache without Monaco, Monaco runtime cache + warm-up)
+- [x] Install card (Settings), phone install banner, update-ready and offline-ready toasts
+- [x] Offline sync for accounts: device snapshot + FIFO queue, server re-checks on reconnect, retry/sign-in-safe, refused work reported
+- [x] Offline start-up for members; cross-device refresh on focus/reconnect; HUD sync chip
+- [x] Mobile Code Arena tabs + Options sheet; mission/boss phone tabs; tablet side-by-side; touch key bar; 16px touch font
+- [x] Unit tests, guest offline e2e, member offline e2e (local stack), Phase 7 account e2e re-run, /__verify
+
 ## Later phases
-- Phase 8: PWA manifest/service worker, offline content cache, sync queue, mobile Code Arena
-- Phase 9: test suite expansion, a11y audit, performance, deployment to Vercel
+- Phase 9: test suite expansion (move Playwright scripts into the repo), a11y audit, performance, error handling, Vercel deploy
 
 ## Improvements / tech debt
 - [ ] Copilot inline completion (ghost text) if a provider's free tier allows it
@@ -63,4 +73,7 @@
 - [ ] Map: remember the last pan/zoom per session; minimap on large screens
 - [ ] Contrast audit of `faint` text usage
 - [ ] Arena: download project as .zip; import files
+- [ ] Offline: let learners create Arena projects offline (needs client-side ids that the server accepts)
+- [ ] Background Sync API (Chromium) to send the offline queue even when DevQuest isn't open
+- [ ] Haptics on mission clear (navigator.vibrate) where supported, respecting Reduce motion
 - [ ] Monaco chunk is ~1 MB gzip: trim unused languages via a custom entry

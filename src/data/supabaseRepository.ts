@@ -4,7 +4,7 @@ import { isCharacterId } from '@/features/characters/characters'
 import { dailyFor, dayKey, type DailyState } from '@/game/dailyQuests'
 import type { GameEvent, LedgerEntry, Reward } from '@/game/engine'
 import { codeSize, MAX_PROJECT_CHARS, PROJECT_NAME_MAX, validateNickname, validateProjectName } from '@/lib/validation'
-import { RepositoryError, type Repository } from './repository'
+import { OfflineError, RepositoryError, RetryLaterError, SignInRequiredError, type Repository } from './repository'
 import {
   CONVERSATION_KEY, MAX_TURN_CHARS, PROJECT_TEMPLATES,
   type ActivityEvent, type ChatTurn, type MissionRecord, type NewProfileInput, type NewProjectInput, type PlayerNotification,
@@ -123,7 +123,21 @@ export class SupabaseRepository implements Repository {
   }
 
   /** `kept` tells the learner what is safe when the call fails. */
+  /**
+   * Confirms the signed-in session this save belongs to is ready. Right after reconnecting, supabase-js may still be
+   * retrying a token refresh and reports "no session" meanwhile; requests sent then would carry only the public key and
+   * be refused. Offline sync calls this before reading or sending anything.
+   */
+  async ensureSession(): Promise<void> {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new OfflineError("You're offline.")
+    const { data, error } = await this.sb.auth.getSession()
+    if (data.session?.user.id === this.userId) return
+    if (error && offline(error)) throw new OfflineError("Couldn't reach DevQuest's server. Check your connection and try again.")
+    throw new SignInRequiredError('Your sign-in needs refreshing before DevQuest can save to your account. Your work is kept on this device.')
+  }
+
   private async callGame(body: Record<string, unknown>, kept: string): Promise<Record<string, unknown>> {
+    await this.ensureSession()
     const { data, error } = await this.sb.functions.invoke('game', { body })
     if (!error) return data as Record<string, unknown>
     const ctx = (error as { context?: unknown }).context
@@ -131,9 +145,13 @@ export class SupabaseRepository implements Repository {
       let message = ''
       try { message = String(((await ctx.clone().json()) as { message?: unknown }).message ?? '') } catch { /* not JSON */ }
       if (ctx.status === 404) throw new RepositoryError(`DevQuest's game server isn't deployed yet, so progress can't be saved to your account. ${kept}`)
+      let code = ''
+      try { code = String(((await ctx.clone().json()) as { error?: unknown }).error ?? '') } catch { /* not JSON */ }
+      if (ctx.status === 401) throw new SignInRequiredError(message || `Sign in again to save to your account. ${kept}`)
+      if (ctx.status === 429 || ctx.status >= 500 || code === 'busy') throw new RetryLaterError(message || `The game server is busy (${ctx.status}). Try again in a minute.`)
       throw new RepositoryError(message || `The game server answered ${ctx.status}. Try again.`)
     }
-    throw new RepositoryError(`Couldn't reach DevQuest's server. Check your connection and try again. ${kept}`)
+    throw new OfflineError(`Couldn't reach DevQuest's server. Check your connection and try again. ${kept}`)
   }
 
   async listActivity(limit = 20): Promise<ActivityEvent[]> {
@@ -317,14 +335,15 @@ function timeZone(): string | undefined {
 }
 
 type PgError = { message: string; code?: string }
-const offline = (e: PgError) => /fetch|network|failed to load/i.test(e.message)
+const offline = (e: PgError) => /fetch|network|failed to load|load failed/i.test(e.message)
 
 function readError(e: PgError): RepositoryError {
-  return new RepositoryError(offline(e) ? "Couldn't reach DevQuest's server. Check your connection and try again." : `Could not load your save: ${e.message}`)
+  if (offline(e)) return new OfflineError("Couldn't reach DevQuest's server. Check your connection and try again.")
+  return new RepositoryError(`Could not load your save: ${e.message}`)
 }
 
 function writeError(e: PgError): RepositoryError {
-  if (offline(e)) return new RepositoryError("Couldn't reach DevQuest's server, so that wasn't saved. Try again.")
+  if (offline(e)) return new OfflineError("You're offline, so that wasn't saved. Try again when you're back online.")
   // messages raised on purpose by the database (caps) are written for learners
   if (e.code === 'P0001') return new RepositoryError(e.message)
   if (e.code === '23514') return new RepositoryError('That value is not allowed.')

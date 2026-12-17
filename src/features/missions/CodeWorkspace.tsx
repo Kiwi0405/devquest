@@ -1,8 +1,9 @@
-import { AlertTriangle, Bot, Loader2, Play, RotateCcw } from 'lucide-react'
+import { AlertTriangle, Bot, Code2, Eye, ListChecks, Loader2, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Check, Files } from '@/curriculum/content'
 import { Button } from '@/design/components/Button'
 import { Dialog } from '@/design/components/Dialog'
+import { SegmentedTabs } from '@/design/components/SegmentedTabs'
 import type { Evaluation } from '@/features/evaluator/checks'
 import type { EditorMarker } from '@/features/editor/MonacoEditor'
 import { SmartEditor } from '@/features/editor/SmartEditor'
@@ -12,8 +13,11 @@ import { evaluateStep } from '@/features/runner/evaluateStep'
 import { RunnerPreview } from '@/features/runner/RunnerPreview'
 import { useRepository } from '@/features/player/PlayerContext'
 import { cn } from '@/lib/cn'
+import { PHONE_QUERY, useMediaQuery } from '@/lib/useMediaQuery'
 import { LivePreview } from './LivePreview'
 import { ObjectivesList } from './ObjectivesList'
+
+const PANE_HEIGHT = 'h-[calc(100dvh-330px)] min-h-[340px] md:h-[460px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]'
 
 /**
  * Editor + live preview + automated objectives. Used by mission code steps and boss battles.
@@ -51,6 +55,10 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
   useEffect(() => { latestFiles.current = files })
   const isJs = starter.js !== undefined
   const [copilotOpen, setCopilotOpen] = useState(false)
+  // phones: the brief, the code and the preview are tabs (all stay mounted); larger screens show them together
+  const phone = useMediaQuery(PHONE_QUERY)
+  const [pane, setPane] = useState<'task' | 'code' | 'preview'>('task')
+  const [errorCount, setErrorCount] = useState(0)
   const consoleLines = useRef<string[]>([])
   const latestEvaluation = useRef(evaluation)
   useEffect(() => { latestEvaluation.current = evaluation })
@@ -88,6 +96,8 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
     setFiles(next)
   }
 
+  const phoneRef = useRef(phone)
+  useEffect(() => { phoneRef.current = phone })
   const busy = useRef(false)
   async function run() {
     if (busy.current) { rerun.current = true; return }
@@ -102,6 +112,8 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
         if (rerun.current) continue // the code changed mid-run: this result is already stale
         setEvaluation(ev)
         if (isJs) setRunToken((n) => n + 1)
+        // on a phone, show which objectives passed (a full pass goes straight to the victory screen)
+        if (phoneRef.current && !ev.allPassed) setPane('task')
         onEvaluated(ev, snapshot)
       } while (rerun.current)
     } catch (e) {
@@ -121,7 +133,19 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
   return (
     // with Copilot open on a wide screen the page loses ~450px, so the workspace stacks instead of squeezing
     <div className={cn('grid gap-4', copilotOpen ? '2xl:grid-cols-[minmax(300px,360px)_1fr]' : 'lg:grid-cols-[minmax(300px,380px)_1fr]', className)}>
-      <div className={cn('space-y-4', !copilotOpen && 'lg:max-h-[calc(100dvh-180px)] lg:overflow-y-auto lg:pr-1')}>
+      {phone && (
+        <SegmentedTabs<'task' | 'code' | 'preview'>
+          label="Mission workspace" idPrefix="ws" value={pane} onChange={setPane}
+          className="sticky top-[calc(76px+env(safe-area-inset-top))] z-20"
+          segments={[
+            { id: 'task', label: 'Task', icon: <ListChecks size={15} />, badge: evaluation && !evaluation.allPassed ? evaluation.total - evaluation.passed : undefined },
+            { id: 'code', label: 'Code', icon: <Code2 size={15} /> },
+            { id: 'preview', label: 'Preview', icon: <Eye size={15} />, badge: errorCount || undefined },
+          ]}
+        />
+      )}
+      <div id="ws-panel-task" role={phone ? 'tabpanel' : undefined} aria-labelledby={phone ? 'ws-tab-task' : undefined}
+        className={cn('space-y-4 max-md:order-last', phone && pane !== 'task' && 'hidden', !copilotOpen && 'lg:max-h-[calc(100dvh-180px)] lg:overflow-y-auto lg:pr-1')}>
         {brief}
         <section className="rounded-xl border border-line bg-void/30 p-4" aria-labelledby="objectives-title">
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -148,11 +172,15 @@ export function CodeWorkspace({ draftKey, starter, checks, brief, help, onEvalua
           )}
           <span className="ml-auto text-xs text-dim" aria-live="polite">{saveNote}</span>
         </div>
-        <div className={cn('grid min-h-0 gap-3', copilotOpen ? 'min-[1800px]:grid-cols-2' : isJs ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : 'xl:grid-cols-2')}>
-          <SmartEditor files={files} onChange={change} tabs={tabs} markers={markers} onRun={run} className="h-[380px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]" />
-          {isJs
-            ? <RunnerPreview files={files} runToken={runToken} onMarkers={setMarkers} onConsole={(l) => { consoleLines.current = l }} className="h-[420px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]" />
-            : <LivePreview files={files} className="h-[380px] xl:h-[calc(100dvh-240px)] xl:min-h-[460px]" />}
+        <div className={cn('grid min-h-0 gap-3', copilotOpen ? 'min-[1800px]:grid-cols-2' : isJs ? 'md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : 'md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2')}>
+          <div id="ws-panel-code" role={phone ? 'tabpanel' : undefined} aria-labelledby={phone ? 'ws-tab-code' : undefined} className={cn('min-w-0', phone && pane !== 'code' && 'hidden')}>
+            <SmartEditor files={files} onChange={change} tabs={tabs} markers={markers} onRun={run} className={PANE_HEIGHT} />
+          </div>
+          <div id="ws-panel-preview" role={phone ? 'tabpanel' : undefined} aria-labelledby={phone ? 'ws-tab-preview' : undefined} className={cn('min-w-0', phone && pane !== 'preview' && 'hidden')}>
+            {isJs
+              ? <RunnerPreview files={files} runToken={runToken} onMarkers={setMarkers} onErrorCount={setErrorCount} onConsole={(l) => { consoleLines.current = l }} className={PANE_HEIGHT} />
+              : <LivePreview files={files} className={PANE_HEIGHT} />}
+          </div>
         </div>
       </div>
 
