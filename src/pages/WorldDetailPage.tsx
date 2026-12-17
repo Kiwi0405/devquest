@@ -11,7 +11,7 @@ import type { MissionOutline } from '@/curriculum/types'
 import { KIND_META, MissionCard } from '@/features/missions/MissionCard'
 import { usePlayer } from '@/features/player/PlayerContext'
 import { WorldScene } from '@/features/worlds/WorldScene'
-import { bossAvailable, chapterDone, isWorldUnlocked, missionState, worldStats } from '@/game/progress'
+import { bossAvailable, chapterDone, isWorldUnlocked, missionState, unlockingWorld, worldStats } from '@/game/progress'
 import { NotFoundPage } from './NotFoundPage'
 
 export function WorldDetailPage() {
@@ -24,7 +24,7 @@ export function WorldDetailPage() {
 
   const unlocked = isWorldUnlocked(WORLDS, world.id, progress)
   const stats = worldStats(world, progress)
-  const prev = WORLDS[world.order - 2]
+  const prev = unlockingWorld(WORLDS, world)
   const bossOpen = unlocked && bossAvailable(world, progress)
   const missionNumber = new Map(allMissions(world).map((m, i) => [m.id, i + 1]))
 

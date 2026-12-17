@@ -1,11 +1,11 @@
 # DevQuest: project progress
 
-**Current phase:** Phase 5 (DEVQUEST COPILOT): ✅ built, and **live** in the owner's own Supabase project `jwtnhzwkfnczcwwbdnsa`
-(verified with real streamed Gemini answers, 2026-12-17).
+**Current phase:** Phase 6 (Cyber Defense HQ): ✅ built and verified, 2026-12-17. Phase 5 (Copilot) is live in the owner's own
+Supabase project `jwtnhzwkfnczcwwbdnsa` (verified with real streamed Gemini answers, 2026-12-17).
 **Correction (2026-12-16):** the first `devquest` Supabase project was created in the Grolify Skill Hub account, which isn't the
 owner's account, because that is where this workspace's Supabase connector is logged in. It was paused, and the database
 migration and function will be re-created in the owner's own project from `supabase/`.
-**Next phase:** Phase 6 (Cyber Defense HQ)
+**Next phase:** Phase 7 (Backend & user accounts)
 
 ## Phase 0: Project audit (2026-12-15)
 **Findings**
@@ -273,8 +273,53 @@ Changes:
 - Boss "no solution" is enforced by the prompt, which a model can occasionally break; usage is logged for review.
 - Inline code completion (ghost text) is deferred: free-tier limits can't sustain per-keystroke requests.
 
-## Exact next steps (Phase 6: Cyber Defense HQ)
-1. The owner unblocks Copilot (TODO "Blocked on the owner"), then send one real request and check the function logs.
-2. Cyber Defense missions with simulated, deliberately vulnerable apps that run only in the client sandbox (XSS, injection
-   concepts, auth mistakes, security headers), with checks that verify the fix.
-3. Cyber Defense HQ world content plus its boss; the `/cyber` page replaces InDevelopmentPage.
+## Phase 6: Cyber Defense HQ ✅ (2026-12-17)
+**Built**
+- **Unlock rule**: `World.unlockAfter` lets a world name the boss that opens it. Cyber Defense HQ opens after **JavaScript City**
+  (its labs need only HTML, CSS and JS; the Kingdom and Underground have no missions yet). `unlockingWorld()` drives every
+  "Defeat X to unlock" message. `currentWorld()` now prefers an open world with playable missions, so the dashboard points at
+  Cyber Defense instead of an empty Framework Kingdom.
+- **Security Lab database** (`features/runner/runtime.js`, global `db` and check helper `db`): an offline SQL engine for the
+  sandbox (SELECT with WHERE/AND/OR/NOT/LIKE/ORDER BY/LIMIT, DELETE, DROP TABLE, `--` comments, stacked statements, `?`
+  placeholders). String-built queries are genuinely injectable; placeholders bind values as data. Tables `users`, `products`.
+  `db.log` records every query; `db.tables()`/`db.reset()`.
+- **15 missions in 7 chapters** (`curriculum/cyber/`), each a concept, often a quiz, and a code step whose checks run the real
+  attack against the learner's fix: Threat Board (quiz), Incident Triage (log detection), **XSS Hunter**, **SQL Injection
+  Investigator**, Input Gatekeeper (allowlist validation, mass assignment), Cookie Armor (CSPRNG ids, cookie flags, fixation),
+  Forged Orders (CSRF token, Origin, constant-time compare), **Authentication Guardian** (real PBKDF2-SHA256 via Web Crypto,
+  same error for unknown users, lockout; two code steps), Locked Doors (IDOR, roles), **HTTPS Guardian** (redirect, HSTS, CSP,
+  headers), **API Defender** (exact-match CORS, sliding-window rate limiter), Leaky Config (secrets in bundles, `publicEnv`
+  build guard), Dependency Audit (semver compare, advisory matching), Backup Protocol (quiz: 3-2-1, RPO/RTO, incident response),
+  **Security Architect** (WordPress hardening audit). The six missions named in the brief are in bold.
+- **Boss: Breach Phantom** (`cyber/boss.ts`): NeonBank, a deliberately vulnerable training bank with six planted flaws (sqli,
+  xss, idor, csrf, cookie, secret). The learner patches each, reports them in `findings`, and must keep the bank working end
+  to end. Hints only, no solution shown.
+- **Cyber Defense Center** (`/cyber`, `pages/CyberPage.tsx`, lazy): hero with the world's SOC art and the next incident; security
+  score (0–100, severity-weighted, boss counts 10; `game/cyber.ts`, pure and tested); threat level and open incidents by
+  severity; incident board of 15 case files (case id, severity, OWASP category, status, filter); final investigation card;
+  a vulnerable-vs-secure reference for 13 topics whose secure half is declassified when its case is resolved; "Ask Copilot"
+  sends the comparison (only the vulnerable half before it is declassified) to the existing Copilot function as a mission
+  context, so no redeploy is needed.
+
+**Verified**
+- `/__verify`: 49 exercises, 0 failing. Every cyber reference solution passes all checks; every starter fails at least one.
+  (One check briefly failed because it declared `key`, which shadows the harness's `key()` helper: check code must not
+  redeclare helper names.)
+- Unit tests 121 passing (new: cyber unlock order, case files match missions, score/threat logic); typecheck; oxlint; build.
+- Browser run (Playwright, desktop 1440 and iPhone 13): locked state names Rogue Signal; after seeding the City boss the
+  dashboard's next step is Input Gatekeeper; filters, declassification and the Copilot panel work; Input Gatekeeper solved in
+  Monaco shows "All checks passed" and Complete mission; boss page renders; no horizontal overflow on the phone; no console
+  errors; no requests outside localhost.
+- PBKDF2 (Web Crypto) works inside the `allow-scripts` sandbox (secure context inherited).
+- Mission and case content stay out of the main bundle (`CyberPage` is its own 21 kB chunk).
+
+**Known limitations**
+- The "server" in each lab is simulated in the same sandbox as the page, so it teaches the logic, not network deployment.
+  Phase 7 moves verification of real progress server-side.
+- The lab uses 100,000 PBKDF2 iterations to keep checks fast; the lesson says production should use 600,000 or Argon2id.
+- Security score and incidents are derived from local progress until Phase 7 adds server-side awards.
+
+## Exact next steps (Phase 7: Backend & user accounts)
+1. Owner: try Copilot and the Cyber Defense Center in the app (`npm run dev` with `.env.local`).
+2. Supabase schema + RLS + migrations for profiles, progress, ledgers, projects; generate paste-in SQL for the owner's project.
+3. Auth (email + upgrade of anonymous Copilot sessions), `SupabaseRepository`, server-side mission verification and XP awards.

@@ -28,8 +28,12 @@
 - [ ] Owner tries Copilot in the app itself (`npm run dev`)
 - [ ] Captcha for anonymous sign-ins (abuse protection) before public launch
 
+## Phase 6: Cyber Defense HQ ✅ (2026-12-17)
+- [x] Cyber unlocks after JavaScript City; Security Lab SQL database in the sandbox
+- [x] 15 security missions (7 chapters) + Breach Phantom boss, all verified in /__verify
+- [x] Cyber Defense Center page: score, threat level, incident board, vulnerable-vs-secure reference, Ask Copilot
+
 ## Later phases
-- Phase 6: Cyber Defense missions with simulated vulnerable apps (client-side only, isolated)
 - Phase 7: Supabase schema + RLS + migrations + seed, auth, SupabaseRepository, server-side XP awards, rate limits
 - Phase 8: PWA manifest/service worker, offline content cache, sync queue, mobile Code Arena
 - Phase 9: test suite expansion, a11y audit, performance, deployment to Vercel

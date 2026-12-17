@@ -23,7 +23,7 @@ export type Check = {
   | { type: 'source'; file: 'html' | 'css' | 'js'; pattern: string; flags?: string; negate?: boolean }
   /**
    * JavaScript run in the script sandbox after the learner's code and the page's load event. It may be async and
-   * gets helpers (expect, $, $$, click, input, submit, wait, until, logs, api, storage). It passes unless it throws.
+   * gets helpers (expect, $, $$, click, input, submit, wait, until, logs, api, storage, db = the Security Lab SQL database). It passes unless it throws.
    * `storage` seeds localStorage and `before` runs setup code (e.g. `api.failNext(500)`) before the learner's code;
    * either gives the check its own fresh page.
    */

@@ -84,7 +84,7 @@ export function buildRunnerDocument(files: Files, opts: { nonce: string; tests?:
   }
 
   if (opts.tests?.length) {
-    const body = opts.tests.map((t) => `__dq.test(${JSON.stringify(t.id)}, async ({ expect, $, $$, click, input, submit, key, wait, until, logs, api, storage }) => {\n${t.code}\n});`).join('\n')
+    const body = opts.tests.map((t) => `__dq.test(${JSON.stringify(t.id)}, async ({ expect, $, $$, click, input, submit, key, wait, until, logs, api, storage, db }) => {\n${t.code}\n});`).join('\n')
     html = beforeBodyEnd(html, `<script>\n${escapeScript(body)}\n__dq.start();\n</script>`)
   }
 

@@ -44,4 +44,9 @@ export interface World {
   accent2: string
   chapters: Chapter[]
   boss: Boss
+  /**
+   * The world whose boss unlocks this one. Defaults to the previous world. Cyber Defense HQ opens after JavaScript City:
+   * its training labs need only HTML, CSS and JavaScript.
+   */
+  unlockAfter?: WorldId
 }

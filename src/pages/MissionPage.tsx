@@ -17,7 +17,7 @@ import { usePlayer } from '@/features/player/PlayerContext'
 import { RewardSummary } from '@/features/rewards/RewardSummary'
 import { useRewards } from '@/features/rewards/RewardsContext'
 import { locateMission, type Reward } from '@/game/engine'
-import { bossAvailable, isWorldUnlocked, missionState } from '@/game/progress'
+import { bossAvailable, isWorldUnlocked, missionState, unlockingWorld } from '@/game/progress'
 import { cn } from '@/lib/cn'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -59,7 +59,7 @@ function MissionPlayer({ missionId }: { missionId: string }) {
       <Panel className="mx-auto max-w-xl p-8 text-center">
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-line-strong bg-void/50 text-dim"><Lock size={24} /></span>
         <h1 className="mt-4 text-2xl font-bold">{mission.title} is locked</h1>
-        <p className="mt-2 text-dim">{!unlocked ? `${world.name} opens once you defeat the previous world's boss.` : `Clear “${prev?.title}” first. Missions open in order so each one builds on the last.`}</p>
+        <p className="mt-2 text-dim">{!unlocked ? `${world.name} opens once you defeat ${unlockingWorld(WORLDS, world)?.boss.name ?? "the previous world's boss"}.` : `Clear “${prev?.title}” first. Missions open in order so each one builds on the last.`}</p>
         <ButtonLink to={`/map/${world.id}`} className="mt-6" icon={<MapIcon size={16} />}>Back to {world.name}</ButtonLink>
       </Panel>
     )

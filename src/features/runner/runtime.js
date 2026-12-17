@@ -219,6 +219,147 @@
   // nothing else may reach the network either (the CSP blocks it; these give a clear message instead of a silent failure)
   window.XMLHttpRequest = function () { throw new Error('XMLHttpRequest is disabled in DevQuest sandboxes. Use fetch("/api/…").') }
 
+  // ───────────── the Security Lab database: a tiny, offline SQL engine for injection training ─────────────
+  // Deliberately faithful where it matters for learning: string-built queries can be injected (quotes, OR, comments,
+  // stacked statements), and `?` placeholders bind values as data that can never change the query.
+  function SqlError(message) { var e = new Error(message); e.name = 'SqlError'; return e }
+  var SEED = {
+    users: [
+      { id: 1, username: 'ada', password: 'lovelace-42', role: 'admin', email: 'ada@neonbank.test' },
+      { id: 2, username: 'nyx', password: 'shadow-run', role: 'member', email: 'nyx@neonbank.test' },
+      { id: 3, username: 'rio', password: 'pixel-pier', role: 'member', email: 'rio@neonbank.test' },
+    ],
+    products: [
+      { id: 1, name: 'Neon Visor', category: 'gear', price: 120, hidden: 0 },
+      { id: 2, name: 'Pulse Gloves', category: 'gear', price: 80, hidden: 0 },
+      { id: 3, name: 'Glow Ink', category: 'art', price: 15, hidden: 0 },
+      { id: 4, name: 'Prototype Key', category: 'internal', price: 9999, hidden: 1 },
+    ],
+  }
+  var tables
+  function tokenize(sql) {
+    var out = [], i = 0, n = sql.length
+    while (i < n) {
+      var c = sql[i]
+      if (/\s/.test(c)) { i++; continue }
+      if (c === '-' && sql[i + 1] === '-') { while (i < n && sql[i] !== '\n') i++; continue }
+      if (c === "'") {
+        var str = '', j = i + 1, closed = false
+        while (j < n) {
+          if (sql[j] === "'") { if (sql[j + 1] === "'") { str += "'"; j += 2; continue } closed = true; break }
+          str += sql[j++]
+        }
+        if (!closed) throw SqlError('unrecognized token: "' + sql.slice(i, i + 20) + '" (an unclosed quote)')
+        out.push({ t: 'str', v: str }); i = j + 1; continue
+      }
+      var m = /^\d+(\.\d+)?/.exec(sql.slice(i))
+      if (m) { out.push({ t: 'num', v: Number(m[0]) }); i += m[0].length; continue }
+      m = /^[A-Za-z_][\w]*/.exec(sql.slice(i))
+      if (m) { out.push({ t: 'word', v: m[0] }); i += m[0].length; continue }
+      m = /^(<=|>=|<>|!=|[=<>(),;*?])/.exec(sql.slice(i))
+      if (m) { out.push({ t: 'op', v: m[0] }); i += m[0].length; continue }
+      throw SqlError('near "' + c + '": syntax error')
+    }
+    return out
+  }
+  function runSql(sql, params) {
+    if (typeof sql !== 'string') throw SqlError('db.query needs the SQL as a string')
+    params = params || []
+    var toks = tokenize(sql), pos = 0, paramIndex = 0, result = []
+    var peek = function () { return toks[pos] }
+    var isWord = function (w) { var t = toks[pos]; return t && t.t === 'word' && t.v.toUpperCase() === w }
+    var isOp = function (o) { var t = toks[pos]; return t && t.t === 'op' && t.v === o }
+    var expectWord = function (w) { if (!isWord(w)) throw SqlError('near "' + (peek() ? peek().v : 'end') + '": expected ' + w); pos++ }
+    var name = function () { var t = toks[pos]; if (!t || t.t !== 'word') throw SqlError('near "' + (t ? t.v : 'end') + '": expected a name'); pos++; return t.v }
+    var table = function (tn) { var rows = tables[tn.toLowerCase()]; if (!rows) throw SqlError('no such table: ' + tn); return rows }
+    function operand() {
+      var t = toks[pos++]
+      if (!t) throw SqlError('incomplete input')
+      if (t.t === 'str' || t.t === 'num') return function () { return t.v }
+      if (t.t === 'op' && t.v === '?') {
+        if (paramIndex >= params.length) throw SqlError('not enough values for the ? placeholders')
+        var v = params[paramIndex++]
+        return function () { return v }
+      }
+      if (t.t === 'word') return function (row) { if (!(t.v in row)) throw SqlError('no such column: ' + t.v); return row[t.v] }
+      throw SqlError('near "' + t.v + '": syntax error')
+    }
+    function factor() {
+      if (isWord('NOT')) { pos++; var f = factor(); return function (r) { return !f(r) } }
+      if (isOp('(')) { pos++; var e = expr(); if (!isOp(')')) throw SqlError('expected )'); pos++; return e }
+      var a = operand(), t = peek()
+      var op = t && (t.t === 'op' ? t.v : t.t === 'word' && t.v.toUpperCase() === 'LIKE' ? 'LIKE' : null)
+      if (!op || !/^(=|!=|<>|<|>|<=|>=|LIKE)$/.test(op)) return function (r) { return !!a(r) }
+      pos++
+      var b = operand()
+      return function (r) {
+        var x = a(r), y = b(r)
+        switch (op) {
+          case '=': return x == y // eslint-disable-line eqeqeq
+          case '!=': case '<>': return x != y // eslint-disable-line eqeqeq
+          case '<': return x < y
+          case '>': return x > y
+          case '<=': return x <= y
+          case '>=': return x >= y
+          default: return new RegExp('^' + String(y).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$', 'i').test(String(x))
+        }
+      }
+    }
+    function term() { var f = factor(); while (isWord('AND')) { pos++; var g = factor(), h = f; f = (function (h, g) { return function (r) { return h(r) && g(r) } })(h, g) } return f }
+    function expr() { var f = term(); while (isWord('OR')) { pos++; var g = term(), h = f; f = (function (h, g) { return function (r) { return h(r) || g(r) } })(h, g) } return f }
+    function select() {
+      expectWord('SELECT')
+      var cols = []
+      if (isOp('*')) { pos++; cols = null } else { cols.push(name()); while (isOp(',')) { pos++; cols.push(name()) } }
+      expectWord('FROM')
+      var rows = table(name()), where = function () { return true }
+      if (isWord('WHERE')) { pos++; where = expr() }
+      var picked = rows.filter(function (r) { return where(r) })
+      if (isWord('ORDER')) {
+        pos++; expectWord('BY')
+        var col = name(), dir = 1
+        if (isWord('DESC')) { pos++; dir = -1 } else if (isWord('ASC')) pos++
+        picked.sort(function (a, b) { return a[col] < b[col] ? -dir : a[col] > b[col] ? dir : 0 })
+      }
+      if (isWord('LIMIT')) { pos++; var lim = operand()(); picked = picked.slice(0, Number(lim)) }
+      return picked.map(function (r) {
+        var o = {}
+        ;(cols || Object.keys(r)).forEach(function (c) { if (!(c in r)) throw SqlError('no such column: ' + c); o[c] = r[c] })
+        return o
+      })
+    }
+    function statement() {
+      if (isWord('SELECT')) { result = select(); return }
+      if (isWord('DROP')) { pos++; expectWord('TABLE'); var tn = name(); table(tn); delete tables[tn.toLowerCase()]; result = []; return }
+      if (isWord('DELETE')) {
+        pos++; expectWord('FROM'); var dn = name(), rows = table(dn), w = function () { return true }
+        if (isWord('WHERE')) { pos++; w = expr() }
+        tables[dn.toLowerCase()] = rows.filter(function (r) { return !w(r) }); result = []; return
+      }
+      throw SqlError('near "' + (peek() ? peek().v : 'end') + '": this lab database understands SELECT, DELETE and DROP TABLE')
+    }
+    while (pos < toks.length) {
+      if (isOp(';')) { pos++; continue }
+      statement()
+      if (pos < toks.length && !isOp(';')) throw SqlError('near "' + peek().v + '": syntax error')
+    }
+    if (paramIndex < params.length) throw SqlError('more values than ? placeholders')
+    return JSON.parse(JSON.stringify(result))
+  }
+  var db = {
+    /** Every query run, in order: { sql, params }. */
+    log: [],
+    /** Runs SQL against the lab database. `?` placeholders take their values from params, in order. */
+    query: function (sql, params) {
+      db.log.push({ sql: String(sql), params: (params || []).slice() })
+      return runSql(sql, params)
+    },
+    tables: function () { return Object.keys(tables) },
+    reset: function () { tables = JSON.parse(JSON.stringify(SEED)); db.log.length = 0 },
+  }
+  db.reset()
+  try { Object.defineProperty(window, 'db', { value: db, configurable: true, writable: true }) } catch { window.db = db }
+
   // ───────────── test harness ─────────────
   function equal(a, b, seen) {
     if (Object.is(a, b)) return true
@@ -319,6 +460,7 @@
     expect: expect, $: $, $$: $$, click: click, input: input, submit: submit, key: key, wait: wait, until: until,
     logs: function () { return logs.map(function (l) { return l.text }) },
     api: api,
+    db: db,
     storage: { get: function (k) { return local.getItem(k) }, all: function () { return local.__snapshot() } },
   }
 

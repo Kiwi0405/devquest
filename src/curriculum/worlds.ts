@@ -139,14 +139,37 @@ export const WORLDS: readonly World[] = [
     story: 'Alarms flash across the operations floor. Every mission here uses isolated, deliberately vulnerable training apps. You learn to find flaws, fix them and prevent them.',
     accent: '#ff4b64', accent2: '#985eff',
     chapters: [
-      ch('cyber-briefing', 'Threat Briefing', 'How web apps get attacked.', ['Web security fundamentals', 'OWASP Top 10']),
-      ch('cyber-injection', 'Injection Lab', 'Untrusted input and how to tame it.', ['Cross-Site Scripting', 'SQL Injection', 'Input validation']),
-      ch('cyber-session', 'Session Shield', 'Protecting logged-in users.', ['CSRF', 'Session management', 'Secure cookies']),
-      ch('cyber-identity', 'Identity Vault', 'Credentials and access control.', ['Authentication security', 'Password hashing', 'Authorization security']),
-      ch('cyber-transport', 'Transport Tower', 'Securing the browser–server channel.', ['HTTPS & TLS', 'CORS', 'Content Security Policy', 'Security headers', 'API security']),
-      ch('cyber-supply', 'Supply Chain Watch', 'Secrets, dependencies and secure habits.', ['Environment variables', 'Dependency vulnerabilities', 'Secure coding']),
-      ch('cyber-recovery', 'Recovery Bay', 'When things go wrong, and WordPress hardening.', ['Backup & recovery', 'WordPress security specialisation']),
+      ch('cyber-briefing', 'Threat Briefing', 'How web apps get attacked, and how defenders read the signs.', ['Web security fundamentals', 'OWASP Top 10'], [
+        m('cyber-briefing-1', 'Threat Board', 'quiz', 'beginner', 50, 'Your first shift on the operations floor. The commander wants to know you can read the threat board.', ['Explain confidentiality, integrity and availability', 'Name common OWASP Top 10 risks', 'Spot the attack surface of a web app']),
+        m('cyber-briefing-2', 'Incident Triage', 'lesson', 'beginner', 70, 'The alert queue is overflowing. Write the triage script that sorts real attacks from noise.', ['Recognise injection and brute-force patterns in logs', 'Rank incidents by severity', 'Write a pure, testable detection function']),
+      ]),
+      ch('cyber-injection', 'Injection Lab', 'Untrusted input and how to tame it.', ['Cross-Site Scripting', 'SQL Injection', 'Input validation'], [
+        m('cyber-injection-1', 'XSS Hunter', 'debug', 'intermediate', 110, 'A training message board runs any script a visitor types. Hunt the XSS holes and close them.', ['Explain how XSS runs attacker code', 'Render untrusted text with textContent', 'Allow only safe link URLs']),
+        m('cyber-injection-2', 'SQL Injection Investigator', 'debug', 'intermediate', 120, 'Someone logged in as the admin without a password. Investigate the lab database and stop the injection.', ['Reproduce a SQL injection safely', 'Use parameterised queries', 'Avoid leaking database errors']),
+        m('cyber-injection-3', 'Input Gatekeeper', 'challenge', 'intermediate', 110, 'The sign-up endpoint trusts whatever it is sent, even a request to become admin. Build its gatekeeper.', ['Validate on the server with an allowlist', 'Check types, lengths and formats', 'Block mass assignment']),
+      ]),
+      ch('cyber-session', 'Session Shield', 'Protecting logged-in users.', ['Session management', 'Secure cookies', 'CSRF'], [
+        m('cyber-session-1', 'Cookie Armor', 'lesson', 'intermediate', 90, 'Session cookies are leaking to scripts and other sites. Forge them some armour.', ['Generate unguessable session ids', 'Set HttpOnly, Secure and SameSite', 'Rotate the session on login']),
+        m('cyber-session-2', 'Forged Orders', 'debug', 'intermediate', 110, 'Transfers keep arriving that users never made. Find the cross-site request forgery and shut it down.', ['Explain how CSRF abuses cookies', 'Verify a CSRF token', 'Check the Origin header']),
+      ]),
+      ch('cyber-identity', 'Identity Vault', 'Credentials and access control.', ['Authentication security', 'Password hashing', 'Authorization security'], [
+        m('cyber-identity-1', 'Authentication Guardian', 'challenge', 'advanced', 140, 'The vault stores passwords in plain text. Rebuild its login so a stolen database reveals nothing.', ['Hash passwords with a salt and a slow KDF', 'Give the same answer for unknown users and wrong passwords', 'Lock out brute-force attempts']),
+        m('cyber-identity-2', 'Locked Doors', 'debug', 'intermediate', 110, 'Any user can read anyone\'s invoices by changing a number in the URL. Lock the doors.', ['Explain broken access control (IDOR)', 'Check ownership on the server', 'Deny by default and enforce roles']),
+      ]),
+      ch('cyber-transport', 'Transport Tower', 'Securing the browser–server channel.', ['HTTPS & TLS', 'Content Security Policy', 'Security headers', 'CORS', 'API security'], [
+        m('cyber-transport-1', 'HTTPS Guardian', 'lesson', 'intermediate', 100, 'The tower still answers on plain HTTP and sends no protective headers. Raise the shields.', ['Explain what TLS protects', 'Redirect HTTP to HTTPS', 'Send HSTS, CSP and other security headers']),
+        m('cyber-transport-2', 'API Defender', 'challenge', 'advanced', 140, 'Any website can call the tower\'s API with users\' cookies, as fast as it likes. Defend it.', ['Allow CORS only for trusted origins', 'Never combine a wildcard with credentials', 'Rate-limit clients']),
+      ]),
+      ch('cyber-supply', 'Supply Chain Watch', 'Secrets, dependencies and secure habits.', ['Environment variables', 'Dependency vulnerabilities', 'Secure coding'], [
+        m('cyber-supply-1', 'Leaky Config', 'debug', 'intermediate', 100, 'A secret key was shipped to every visitor\'s browser. Plug the leak and stop it happening again.', ['Tell public config from secrets', 'Keep secrets out of frontend code', 'Expose only allowlisted variables']),
+        m('cyber-supply-2', 'Dependency Audit', 'challenge', 'intermediate', 110, 'An advisory feed just landed. Find which installed packages are vulnerable and how to fix them.', ['Compare semantic versions', 'Match installed versions to advisories', 'Prioritise fixes by severity']),
+      ]),
+      ch('cyber-recovery', 'Recovery Bay', 'When things go wrong, and WordPress hardening.', ['Backup & recovery', 'Incident response', 'WordPress security specialisation'], [
+        m('cyber-recovery-1', 'Backup Protocol', 'quiz', 'beginner', 60, 'Ransomware hit a neighbouring station. Prove your backup and recovery plan would survive it.', ['Apply the 3-2-1 backup rule', 'Explain RPO and RTO', 'Order the incident response steps']),
+        m('cyber-recovery-2', 'Security Architect', 'challenge', 'advanced', 140, 'A client\'s WordPress site is wide open. Write the audit that finds every weakness and ranks the fixes.', ['Harden wp-config and the admin', 'Spot risky plugins, users and permissions', 'Produce a prioritised security report']),
+      ]),
     ],
+    unlockAfter: 'city',
     boss: { id: 'cyber-boss', name: 'Breach Phantom', title: 'Ghost in the Stack', xp: 900, description: 'An intruder hiding in a deliberately vulnerable training app.', challenge: 'Investigate an isolated vulnerable training application, report each flaw, and patch it securely.' },
   },
   {

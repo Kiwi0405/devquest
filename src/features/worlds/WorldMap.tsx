@@ -4,7 +4,7 @@ import type { PlayerProgress } from '@/data/types'
 import type { World, WorldId } from '@/curriculum/types'
 import { CharacterAvatar } from '@/features/characters/CharacterAvatar'
 import type { Character } from '@/features/characters/characters'
-import { chapterDone, currentWorld, isWorldUnlocked, nextStep, worldStats } from '@/game/progress'
+import { chapterDone, currentWorld, isWorldUnlocked, nextStep, unlockingWorld, worldStats } from '@/game/progress'
 import { cn } from '@/lib/cn'
 import { WorldScene } from './WorldScene'
 import { bossPosition, checkpointPositions, islandPath, MAP_H, MAP_W, roadPath, TERRITORIES } from './mapLayout'
@@ -203,7 +203,7 @@ export function WorldMap({ worlds, progress, character, tier, selected, onSelect
                 role="button"
                 tabIndex={0}
                 aria-pressed={isSel}
-                aria-label={`${String(w.order).padStart(2, '0')} ${w.name}. ${unlocked ? `Unlocked, ${Math.round(stats.ratio * 100)}% complete.` : `Locked. Defeat ${worlds[i - 1]?.boss.name} to unlock.`}`}
+                aria-label={`${String(w.order).padStart(2, '0')} ${w.name}. ${unlocked ? `Unlocked, ${Math.round(stats.ratio * 100)}% complete.` : `Locked. Defeat ${unlockingWorld(worlds, w)?.boss.name} to unlock.`}`}
                 onClick={() => select(w.id)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(w.id) } }}
                 className="cursor-pointer outline-none [&:focus-visible>.isle-ring]:stroke-[#00e5ff] [&:focus-visible>.isle-ring]:stroke-[5]"

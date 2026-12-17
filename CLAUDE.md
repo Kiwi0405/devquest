@@ -23,10 +23,10 @@ src/
   features/       vertical slices: characters/, onboarding/, player/ (PlayerContext), worlds/ (WorldScene, WorldMap, mapLayout),
                   missions/ (player UI: editor, preview, quiz, hints), evaluator/ (sandboxed HTML/CSS checks),
                   rewards/ (toasts, summaries), achievements/, activity/, runner/ (JS sandbox), editor/ (Monaco), arena/ (templates, project dialogs),
-                  copilot/ (AI panel + streaming client); later: cyber/
+                  copilot/ (AI panel + streaming client)
   game/           pure game-engine logic: levels/ranks, progress (unlocks, mission order), achievements, daily quests,
                   engine.ts (applyEvent → new state + rewards). No React, no I/O. Must be unit-tested.
-  curriculum/     worlds.ts (outlines) + content.ts types + forest/*, city/* step content (lessons, quizzes, code steps with checks,
+  curriculum/     worlds.ts (outlines) + content.ts types + forest/*, city/*, cyber/* step content (cyber/cases.ts = /cyber case files) (lessons, quizzes, code steps with checks,
                   hints, solutions) + missionContent.ts registry. Phase 7 adds a SQL seed generator from it.
   data/           Repository interface + implementations. UI never touches storage directly.
   lib/            small helpers (cn, validation, time)
@@ -47,6 +47,10 @@ src/
   (`document.ts` builds the page + RUNNER_CSP, `runtime.js` = console/loop guard/storage/City API mock/test harness,
   `protocol.ts` validates messages by source + nonce, `evaluateStep.ts` runs a step's checks). JS checks are `check.test(...)`;
   use `{ storage }` / `{ before: 'api.failNext(500)' }` for setups that need a fresh page.
+- **Cyber Defense (Phase 6):** labs simulate the "server" inside the same script sandbox. The runtime provides `db`, an offline
+  SQL engine where string-built queries are really injectable and `?` placeholders are safe. Checks perform the attack against
+  the learner's fix. Never point a lab at a real system. Check code must not redeclare harness helpers
+  (`expect $ $$ click input submit key wait until logs api storage db`). Worlds can set `unlockAfter` (Cyber opens after City).
 - **Editor:** `features/editor/SmartEditor` = lazy Monaco on desktop, textarea `CodeEditor` on touch. Monaco must never enter the main bundle.
 - **AI (Phase 5):** browser → Supabase Edge Function `copilot` (`supabase/functions/copilot/`) → Gemini or Groq free tier,
   streamed as SSE. AI keys live only in Edge Function secrets (`GEMINI_API_KEY`/`GROQ_API_KEY`), never in `VITE_*`.

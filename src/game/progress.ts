@@ -6,11 +6,18 @@ import type { Chapter, MissionOutline, World } from '@/curriculum/types'
  * Progress rules. Worlds unlock only by *demonstrated* skill: defeating the previous
  * world's boss (a practical build), never by watching lessons or spending coins.
  */
+/** The world whose boss opens `world` (undefined for the first world). */
+export function unlockingWorld(worlds: readonly World[], world: World): World | undefined {
+  if (world.unlockAfter) return worlds.find((w) => w.id === world.unlockAfter)
+  const index = worlds.findIndex((w) => w.id === world.id)
+  return index > 0 ? worlds[index - 1] : undefined
+}
+
 export function isWorldUnlocked(worlds: readonly World[], worldId: string, progress: PlayerProgress): boolean {
   const index = worlds.findIndex((w) => w.id === worldId)
   if (index < 0) return false
-  if (index === 0) return true
-  return Boolean(progress.bossesDefeated[worlds[index - 1].id])
+  const gate = unlockingWorld(worlds, worlds[index])
+  return !gate || Boolean(progress.bossesDefeated[gate.id])
 }
 
 export interface WorldStats {
@@ -42,9 +49,13 @@ export function worldStats(world: World, progress: PlayerProgress): WorldStats {
   }
 }
 
-/** The world the player is working in: the first unlocked world whose boss still stands. */
+/**
+ * The world the player is working in: the first unlocked world whose boss still stands, preferring one with
+ * playable missions over one whose missions aren't written yet.
+ */
 export function currentWorld(worlds: readonly World[], progress: PlayerProgress): World {
-  return worlds.find((w) => isWorldUnlocked(worlds, w.id, progress) && !progress.bossesDefeated[w.id]) ?? worlds[worlds.length - 1]
+  const open = worlds.filter((w) => isWorldUnlocked(worlds, w.id, progress) && !progress.bossesDefeated[w.id])
+  return open.find((w) => allMissions(w).length > 0) ?? open[0] ?? worlds[worlds.length - 1]
 }
 
 export interface NextStep {

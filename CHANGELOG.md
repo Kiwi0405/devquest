@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 — 2026-12-17 · Phase 6: Cyber Defense HQ
+- New world: **Cyber Defense HQ**, open after you defeat Rogue Signal in JavaScript City. 15 missions across 7 chapters teach
+  you to find and fix real vulnerabilities (XSS, SQL injection, validation, sessions, CSRF, password hashing, access control,
+  HTTPS and security headers, CORS and rate limits, secrets, dependencies, backups and WordPress hardening).
+- Every lab is an isolated, offline training app, and the checks attack your fix to prove it works. SQL labs use a practice
+  database inside the sandbox.
+- Boss battle: **Breach Phantom**. Investigate NeonBank, a deliberately vulnerable training bank, report all six flaws and patch them.
+- The **Cyber Defense Center** (sidebar → Cyber Defense) shows your security score, the threat level, every incident as a case
+  file, and a vulnerable-vs-secure code reference you unlock as you resolve cases. Copilot can explain any comparison.
+
 ## 0.5.1 — 2026-12-17 · Copilot goes live
 - Copilot is live on DevQuest's own Supabase project with a free Gemini key.
 - When Google's main free model is busy, Copilot automatically answers with the lighter Flash-Lite model instead of failing.

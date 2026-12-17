@@ -37,6 +37,14 @@ describe('world unlocking', () => {
     expect(isWorldUnlocked(WORLDS, 'city', p)).toBe(true)
     expect(currentWorld(WORLDS, p).id).toBe('city')
   })
+  it('opens Cyber Defense HQ after JavaScript City and makes it current while the Kingdom has no missions', () => {
+    const p = empty()
+    p.bossesDefeated.forest = done.completedAt
+    expect(isWorldUnlocked(WORLDS, 'cyber', p)).toBe(false)
+    p.bossesDefeated.city = done.completedAt
+    expect(WORLDS.map((w) => isWorldUnlocked(WORLDS, w.id, p))).toEqual([true, true, true, false, true, false])
+    expect(currentWorld(WORLDS, p).id).toBe('cyber')
+  })
   it('rejects unknown worlds', () => {
     expect(isWorldUnlocked(WORLDS, 'nowhere', empty())).toBe(false)
   })

@@ -4,7 +4,7 @@ import { ProgressBar } from '@/design/components/ProgressBar'
 import { WORLDS } from '@/curriculum/worlds'
 import type { World } from '@/curriculum/types'
 import { usePlayer } from '@/features/player/PlayerContext'
-import { chapterDone, isWorldUnlocked, worldStats } from '@/game/progress'
+import { chapterDone, isWorldUnlocked, unlockingWorld, worldStats } from '@/game/progress'
 import { WorldScene } from './WorldScene'
 
 /** Side panel / bottom sheet content for the selected territory on the map. */
@@ -12,7 +12,7 @@ export function WorldSummary({ world }: { world: World }) {
   const { progress } = usePlayer()
   const unlocked = isWorldUnlocked(WORLDS, world.id, progress)
   const stats = worldStats(world, progress)
-  const prev = WORLDS[world.order - 2]
+  const prev = unlockingWorld(WORLDS, world)
 
   return (
     <div>
