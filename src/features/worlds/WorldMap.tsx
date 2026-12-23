@@ -262,13 +262,13 @@ export function WorldMap({ worlds, progress, character, tier, selected, onSelect
                   accessibility tree (and let clicks through to the island). */}
               <g aria-hidden="true" pointerEvents="none">
                 {checkpoints.map((p, ci) => (
-                  <text key={ci} x={p.x} y={p.y + 4.5} textAnchor="middle" fontSize="13" fontWeight="700" fontFamily="JetBrains Mono Variable, monospace" fill={chapterDone(w.chapters[ci], progress) ? '#0a0c1a' : '#e8edff'}>{ci + 1}</text>
+                  <text key={ci} x={p.x} y={p.y + 4.5} textAnchor="middle" fontSize="13" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill={chapterDone(w.chapters[ci], progress) ? '#0a0c1a' : '#e8edff'}>{ci + 1}</text>
                 ))}
                 <g transform={`translate(${t.cx} ${t.cy - t.ry - 16})`}>
-                  <text x="-142" y="1" fontSize="17" fontFamily="JetBrains Mono Variable, monospace" fill={unlocked ? w.accent : '#6f7aa0'}>{String(w.order).padStart(2, '0')}</text>
-                  <text x="-110" y="1" fontSize="17" fontWeight="700" fontFamily="Poppins, sans-serif" letterSpacing="0.5" fill={unlocked ? '#e8edff' : '#8e9ac0'}>{w.name.toUpperCase()}</text>
+                  <text x="-142" y="1" fontSize="17" fontFamily="IBM Plex Mono, monospace" fill={unlocked ? w.accent : '#6f7aa0'}>{String(w.order).padStart(2, '0')}</text>
+                  <text x="-110" y="1" fontSize="17" fontWeight="700" fontFamily="Rajdhani, sans-serif" letterSpacing="0.5" fill={unlocked ? '#e8edff' : '#8e9ac0'}>{w.name.toUpperCase()}</text>
                   {unlocked ? (
-                    <text x="144" y="1" textAnchor="end" fontSize="16" fontFamily="JetBrains Mono Variable, monospace" fill="#a3aed0">{Math.round(stats.ratio * 100)}%</text>
+                    <text x="144" y="1" textAnchor="end" fontSize="16" fontFamily="IBM Plex Mono, monospace" fill="#a3aed0">{Math.round(stats.ratio * 100)}%</text>
                   ) : null}
                 </g>
               </g>

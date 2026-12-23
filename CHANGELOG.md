@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1 — 2026-12-23 · New typography: "Tactical Cyberpunk"
+- Headings now use **Rajdhani**, body text **Inter**, and code and HUD labels **IBM Plex Mono** (also in the code editor
+  and on the world map). All three are stored with the app, so they work offline too.
+- Hero and world titles are upright now (Rajdhani has no italic); panel headings and badges are slightly larger to match.
+
 ## 0.9.0 — 2026-12-17 · Phase 9: Testing, quality & deployment
 - **Ready to go online**: DevQuest can be deployed to Vercel for free with one import; deep links work, and every page is
   served with strict security headers (a Content Security Policy, no framing, no MIME sniffing). Guide: `docs/DEPLOY.md`.

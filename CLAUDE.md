@@ -129,9 +129,11 @@ Tokens live in `src/index.css` under `@theme`. Never hardcode hex values in comp
 | `neon-red` | #FF4B64 | danger, bosses, vulnerabilities |
 | `ink` / `dim` / `faint` | text: primary / secondary / decorative-only |
 
-Fonts: Poppins (`font-display` headings and `font-sans` body, weights 400–800 + italic 700/800), JetBrains Mono (`font-mono`, code, HUD labels). Self-hosted via @fontsource for offline/PWA.
+Fonts ("Tactical Cyberpunk", owner's choice 2026-12-23): Rajdhani (`font-display` headings, weights 500–700, no italic, so keep display text upright),
+Inter Variable (`font-sans` body, with italic), IBM Plex Mono (`font-mono`, code, HUD labels, 400–600). Self-hosted via @fontsource for offline/PWA;
+SVG text in `WorldMap`/`WorldScene` and Monaco's `fontFamily` name the fonts directly, so change them too if the fonts change.
 Surfaces: `.panel` (glass), `.panel-raised`, `.hud-cut` (cut-corner frame), `.eyebrow` (mono label), `.grid-bg`,
-`.panel-title` (uppercase panel heading), `.tag-slant` (slanted badge), `.title-hero` (italic uppercase hero title).
+`.panel-title` (uppercase panel heading), `.tag-slant` (slanted badge), `.title-hero` (upright uppercase hero title).
 Code Arena syntax tokens: `--color-code-*`. **Art direction and the owner's inspiration board: `docs/ART_DIRECTION.md`. Read it before any visual work.**
 Rules: controlled glow (focus/active/rewards only), AA contrast minimum (use `dim` not `faint` for real information),
 respect `prefers-reduced-motion` + in-app "Reduce motion", mobile-specific patterns (bottom nav, bottom sheets), never just shrink desktop.

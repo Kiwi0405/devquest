@@ -41,7 +41,7 @@ test.describe('security', () => {
     const frameEl = page.locator('iframe[title="Live preview of your page"], iframe[title="Script sandbox"]').first()
     await expect(frameEl).toBeAttached()
     expect(await frameEl.getAttribute('sandbox')).toBe('allow-scripts') // never allow-same-origin
-    const probeInSandbox = () => {
+    const probeInSandbox = async () => {
       const frame = page.frames().find((f) => f.parentFrame() === page.mainFrame() && f.url().startsWith('about:srcdoc'))
       if (!frame) throw new Error('no sandbox frame yet')
       return frame.evaluate(async () => {

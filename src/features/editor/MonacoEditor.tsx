@@ -63,7 +63,7 @@ export default function MonacoEditor({ files, onChange, tabs, className, label =
       model: created.get(activeTab) ?? null,
       theme: 'devquest',
       automaticLayout: true,
-      fontFamily: '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace',
+      fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
       fontSize: 13,
       lineHeight: 21,
       minimap: { enabled: false },

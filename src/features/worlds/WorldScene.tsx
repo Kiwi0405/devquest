@@ -169,7 +169,7 @@ function City({ id }: SceneProps) {
         <rect x="48" y="92" width="22" height="8" rx="1.5" fill="none" stroke="#00e5ff" strokeWidth="1.2" />
         <path d="M52,96 h14" stroke="#00e5ff" strokeWidth="1" />
         <rect x="214" y="104" width="8" height="26" rx="1.5" fill="none" stroke="#ff4fd8" strokeWidth="1.2" />
-        <text x="96" y="118" fontFamily="JetBrains Mono, monospace" fontSize="9" fill="#ff4fd8">{'{ }'}</text>
+        <text x="96" y="118" fontFamily="IBM Plex Mono, monospace" fontSize="9" fill="#ff4fd8">{'{ }'}</text>
       </g>
       {/* Light trails */}
       <g strokeLinecap="round" filter={`url(#${id('glow')})`}>
