@@ -18,7 +18,7 @@
       `supabase/dashboard/game-function.ts` → Deploy. Keep "Enforce JWT verification" OFF.
 - [ ] Create a character as a member and clear a mission (first mission saved to the live account)
 - [ ] Before inviting other learners: custom SMTP (free tier) for sign-up/reset emails; Turnstile captcha.
-- [ ] **Deploy to Vercel** (Phase 9): follow `docs/DEPLOY.md`: import the repo, set `VITE_SUPABASE_URL` and
+- [x] **Deploy to Vercel** (Phase 9), done by the owner 2026-12-23; site confirmed working by the owner: follow `docs/DEPLOY.md`: import the repo, set `VITE_SUPABASE_URL` and
       `VITE_SUPABASE_PUBLISHABLE_KEY` (both public), add the Vercel address to Supabase Auth Site URL + Redirect URLs, run the live checks.
 
 ## Phase 3: Curriculum & game engine ✅ (2026-12-15)
@@ -63,7 +63,8 @@
 - [x] axe WCAG 2.2 AA audit: 0 violations after fixes; keyboard checks
 - [x] Error boundaries + chunk-load recovery; performance budget; security headers + CSP verified with no violations
 - [x] `vercel.json`, `docs/DEPLOY.md`, `docs/VERIFICATION.md`
-- [ ] Vercel deploy (owner) + live checks; Lighthouse on the live URL; Safari/iOS check; manual screen-reader pass
+- [x] Vercel deploy (owner, 2026-12-23, owner reports the site works)
+- [ ] Lighthouse on the live URL; Safari/iOS check; manual screen-reader pass
 
 ## Improvements / tech debt
 - [ ] Copilot inline completion (ghost text) if a provider's free tier allows it

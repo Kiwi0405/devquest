@@ -54,9 +54,8 @@ code runs only in frames with an opaque origin (`sandbox="allow-scripts"` withou
 `connect-src` allows `https://*.supabase.co` (accounts and Copilot) and nothing else.
 
 ## Not verified yet
-- **Deployment to Vercel**: the configuration is ready (`vercel.json`) and tested locally with the same headers, but the
-  deploy itself happens in the owner's own Vercel account. Steps: `docs/DEPLOY.md`. After deploying, check the live URL
-  against the list at the end of that guide.
+- **Deployment to Vercel**: deployed by the owner on 2026-12-23 from her own Vercel account; she reports the site works.
+  Claude can't reach the live address from its environment, so the live checks at the end of `docs/DEPLOY.md` are the owner's.
 - **The owner's live account**: clearing missions 1–3 of Foundation Forest while signed in to the real project (only the
   owner can do this; the same flow passes on the local stack).
 - Real devices: checks ran in Chromium with phone emulation. Safari (iOS/macOS) and Firefox have not been run.

@@ -458,9 +458,9 @@ showed "Signed in as" her address.
 and real devices, a manual screen-reader pass.
 
 ## Exact next steps
-1. Owner: deploy to Vercel following `docs/DEPLOY.md` (import the repo, set `VITE_SUPABASE_URL` and
-   `VITE_SUPABASE_PUBLISHABLE_KEY`, then add the Vercel address to Supabase Auth's Site URL and Redirect URLs), and run the
-   six live checks at the end of that guide.
+1. Done 2026-12-23: the owner deployed to Vercel (own account; `vercel.json` header patterns simplified by the owner in
+   1ea25ca so Vercel accepts them) and reports the site works. Confirm the Vercel address is in Supabase Auth's Site URL
+   and Redirect URLs, and run the six live checks at the end of `docs/DEPLOY.md`.
 2. Owner: while signed in, create a character and clear Foundation Forest missions 1–3 on the live account.
 3. After the deploy: run Lighthouse on the live URL and record the scores in `docs/VERIFICATION.md`; try Safari on an iPhone.
 4. All nine phases of the master plan are built. Next work comes from `TODO.md` → Improvements (owner to prioritise).
